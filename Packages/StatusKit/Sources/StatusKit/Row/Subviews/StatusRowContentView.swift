@@ -89,7 +89,7 @@ struct StatusRowContentView: View {
       // Display trailing tags if they were removed from content
       if viewModel.finalStatus.content.hadTrailingTags,
          !viewModel.finalStatus.tags.isEmpty {
-        StatusRowTagsView(tags: viewModel.finalStatus.tags)
+        StatusRowTagsView(tags: viewModel.finalStatus.tags, content: viewModel.finalStatus.content)
           .padding(.top, 8)
       }
     }

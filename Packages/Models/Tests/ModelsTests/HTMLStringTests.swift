@@ -123,6 +123,25 @@ func testHTMLStringInit_quoteInlineRemoval() throws {
 }
 
 @Test
+func testHTMLStringHashtagName() throws {
+  let decoder = JSONDecoder()
+
+  // Servers often send tag names in lowercase, the post keeps the case the author wrote
+  let content = "\"<p>Hello</p><p><a href=\\\"https://mastodon.social/tags/selfhosting\\\" class=\\\"mention hashtag\\\" rel=\\\"tag\\\">#<span>SelfHosting</span></a> <a href=\\\"https://mastodon.social/tags/self_hosted\\\" class=\\\"mention hashtag\\\" rel=\\\"tag\\\">#<span>Self_Hosted</span></a> <a href=\\\"https://mastodon.social/tags/digitaleunabhangigkeit\\\" class=\\\"mention hashtag\\\" rel=\\\"tag\\\">#<span>DigitaleUnabhängigkeit</span></a></p>\""
+  let htmlString = try decoder.decode(HTMLString.self, from: Data(content.utf8))
+  #expect("SelfHosting" == htmlString.hashtagName(matching: "selfhosting"))
+  #expect("Self_Hosted" == htmlString.hashtagName(matching: "self_hosted"))
+  #expect("DigitaleUnabhängigkeit" == htmlString.hashtagName(matching: "digitaleunabhangigkeit"))
+
+  // A tag that is not in the post keeps the server name
+  #expect("swift" == htmlString.hashtagName(matching: "swift"))
+
+  // The case is kept after the post is cached and read back
+  let cached = try decoder.decode(HTMLString.self, from: JSONEncoder().encode(htmlString))
+  #expect("SelfHosting" == cached.hashtagName(matching: "selfhosting"))
+}
+
+@Test
 func testHTMLStringInit_trailingHashtags() throws {
   let decoder = JSONDecoder()
   

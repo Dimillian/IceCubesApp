@@ -5,6 +5,7 @@ import SwiftUI
 
 struct StatusRowTagsView: View {
   let tags: [Tag]
+  let content: HTMLString
 
   @Environment(Theme.self) private var theme
   @Environment(RouterPath.self) private var routerPath
@@ -16,7 +17,7 @@ struct StatusRowTagsView: View {
           Button {
             routerPath.navigate(to: .hashTag(tag: tag.name, account: nil))
           } label: {
-            Text("#\(tag.name)")
+            Text("#\(content.hashtagName(matching: tag.name))")
               .font(.footnote)
               .fontWeight(.medium)
               .lineLimit(1)
