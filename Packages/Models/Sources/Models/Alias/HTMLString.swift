@@ -372,6 +372,22 @@ public struct HTMLString: Codable, Equatable, Hashable, @unchecked Sendable {
     } catch {}
   }
 
+  /// The hashtag as the author wrote it in the post, for example `SelfHosting`.
+  /// Servers often send tag names in lowercase, so the server name is only used
+  /// when the post has no matching hashtag link.
+  public func hashtagName(matching tagName: String) -> String {
+    for link in links where link.type == .hashtag {
+      // The title comes from the markdown, where underscores are escaped with a backslash
+      let title = link.title.replacingOccurrences(of: "\\", with: "")
+      if title.compare(tagName, options: [.caseInsensitive, .diacriticInsensitive])
+        == .orderedSame
+      {
+        return title
+      }
+    }
+    return tagName
+  }
+
   public struct Link: Codable, Hashable, Identifiable {
     public var id: Int { hashValue }
     public let url: URL
