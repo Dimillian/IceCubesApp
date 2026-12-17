@@ -101,16 +101,32 @@ extension StatusEditor {
       }
     }
 
+    private var canChooseAccount: Bool {
+      guard isMain, case .new = store.mode, appAccounts.availableAccounts.count > 1 else {
+        return false
+      }
+      return store.canSwitchPostingAccount && followUpStores.allSatisfy(\.canSwitchPostingAccount)
+    }
+
     @ViewBuilder
     private var accountHeaderView: some View {
-      if let account = currentAccount.account, !store.mode.isEditing {
+      if !store.mode.isEditing, let postingClient = store.client as? MastodonClient,
+        let account = currentAccount.account(for: postingClient)
+      {
         HStack {
-          if store.mode.isInShareExtension {
+          if store.mode.isInShareExtension || canChooseAccount {
             AppAccountsSelectorView(
               transition: transition,
               routerPath: RouterPath(),
               accountCreationEnabled: false,
               avatarConfig: .status)
+            .overlay(alignment: .bottomTrailing) {
+              Image(systemName: "chevron.down.circle.fill")
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(.white, theme.tintColor)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
           } else {
             AvatarView(account.avatar, config: AvatarView.FrameConfig.status)
               .environment(theme)
@@ -123,7 +139,7 @@ extension StatusEditor {
             )
             .disabled(!isMain)
 
-            Text("@\(account.acct)@\(appAccounts.currentClient.server)")
+            Text("@\(account.acct)@\(postingClient.server)")
               .font(.scaledFootnote)
               .foregroundStyle(.secondary)
           }
@@ -277,9 +293,10 @@ extension StatusEditor {
     }
 
     private func setupStore() {
+      let client = appAccounts.currentClient
       store.configureIfNeeded(
         client: client,
-        currentAccount: currentAccount.account,
+        currentAccount: currentAccount.account(for: client),
         theme: theme,
         preferences: preferences,
         currentInstance: currentInstance

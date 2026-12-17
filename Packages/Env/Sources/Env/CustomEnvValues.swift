@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 
 extension EnvironmentValues {
+  @Entry public var statusEditorRouter: RouterPath?
   @Entry public var isSecondaryColumn: Bool = false
   @Entry public var extraLeadingInset: CGFloat = 0
   @Entry public var isCompact: Bool = false
