@@ -23,17 +23,24 @@ actor TimelineDatasource {
     items
   }
 
-  func getFiltered() async -> [Status] {
-    let contentFilter = await TimelineContentFilter.shared
-    let snapshot = await contentFilter.snapshot()
-    var filtered: [Status] = []
-    for item in items {
-      guard case .status(let status) = item else { continue }
-      if shouldShowStatus(status, filter: snapshot) {
-        filtered.append(status)
-      }
+  var firstStatus: Status? {
+    items.first { $0.status != nil }?.status
+  }
+
+  func statusIDs(newerThan latestID: String) -> Set<String> {
+    var ids = Set<String>()
+    for case let .status(status) in items where status.id > latestID {
+      ids.insert(status.id)
     }
-    return filtered
+    return ids
+  }
+
+  func firstFilteredStatus() async -> Status? {
+    let snapshot = await TimelineContentFilter.shared.snapshot()
+    for case let .status(status) in items where shouldShowStatus(status, filter: snapshot) {
+      return status
+    }
+    return nil
   }
 
   func getFilteredItems() async -> [TimelineItem] {

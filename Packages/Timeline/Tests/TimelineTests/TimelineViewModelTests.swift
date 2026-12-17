@@ -33,6 +33,35 @@ struct Tests {
    */
 
   @Test
+  func statusLookupsSkipGapsAndRespectHiddenPosts() async {
+    let datasource = TimelineDatasource()
+    let gap = TimelineGap(sinceId: nil, maxId: "3")
+    await datasource.setItems([.gap(gap)])
+    #expect(await datasource.firstStatus == nil)
+    #expect(await datasource.firstFilteredStatus() == nil)
+    await datasource.append(makeStatus(id: "2", hidden: true))
+    await datasource.append(makeStatus(id: "1", hidden: false))
+    #expect(await datasource.firstStatus?.id == "2")
+    #expect(await datasource.firstFilteredStatus()?.id == "1")
+    #expect(await datasource.statusIDs(newerThan: "1") == ["2"])
+  }
+
+  @Test
+  func refreshKeepsOnlyUniquePostsNewerThanTheCursor() async {
+    let newest = makeStatus(id: "3", hidden: false)
+    let old = makeStatus(id: "1", hidden: false)
+    let fetcher = MockTimelineStatusFetcher(firstPage: [newest, newest, old], nextPages: [])
+    let subject = TimelineViewModel(statusFetcher: fetcher)
+    subject.client = MastodonClient(server: "localhost")
+    await subject.reset()
+    await subject.datasource.set([makeStatus(id: "2", hidden: false), old])
+
+    await subject.fetchNewestStatuses(pullToRefresh: false)
+
+    #expect(await subject.datasource.get().map(\.id) == ["3", "2", "1"])
+  }
+
+  @Test
   func streamEventInsertDuplicateStatus() async throws {
     let subject = makeSubject()
     let isEmpty = await subject.datasource.isEmpty

@@ -231,7 +231,7 @@ extension TimelineViewModel: GapLoadingFetcher {
         try await fetchStatuses(from: marker)
       } else if await datasource.isEmpty {
         try await fetchFirstPage(client: client)
-      } else if let latest = await datasource.get().first, timeline.supportNewestPagination {
+      } else if let latest = await datasource.firstStatus, timeline.supportNewestPagination {
         pendingStatusesObserver.isLoadingNewStatuses = !pullToRefresh
         try await fetchNewPagesFrom(latestStatus: latest.id, client: client)
       }
@@ -307,7 +307,7 @@ extension TimelineViewModel: GapLoadingFetcher {
       client: client,
       timeline: timeline)
 
-    guard !newestStatuses.isEmpty,
+    guard newestStatuses.contains(where: { $0.id > latestStatus }),
       !Task.isCancelled,
       initialTimeline == timeline
     else {
@@ -315,9 +315,9 @@ extension TimelineViewModel: GapLoadingFetcher {
       return
     }
 
-    let currentIds = await datasource.get().map(\.id)
+    var knownIds = await datasource.statusIDs(newerThan: latestStatus)
     let actuallyNewStatuses = newestStatuses.filter { status in
-      !currentIds.contains(where: { $0 == status.id }) && status.id > latestStatus
+      status.id > latestStatus && knownIds.insert(status.id).inserted
     }
 
     guard !actuallyNewStatuses.isEmpty else {
@@ -335,16 +335,8 @@ extension TimelineViewModel: GapLoadingFetcher {
         maxPages: Constants.fullTimelineFetchMaxPages)
 
       if !additionalStatuses.isEmpty {
-        var knownIds = Set(currentIds)
-        knownIds.formUnion(statusesToInsert.map(\.id))
-
         let filteredAdditional = additionalStatuses.filter { status in
-          guard status.id > latestStatus else { return false }
-          if knownIds.contains(status.id) {
-            return false
-          }
-          knownIds.insert(status.id)
-          return true
+          status.id > latestStatus && knownIds.insert(status.id).inserted
         }
 
         if !filteredAdditional.isEmpty {
@@ -378,7 +370,7 @@ extension TimelineViewModel: GapLoadingFetcher {
   private func updateTimelineWithNewStatuses(
     _ newStatuses: [Status], latestStatus: String, fetchedCount: Int, shouldCreateGap: Bool
   ) async {
-    let topStatus = await datasource.getFiltered().first
+    let topStatus = await datasource.firstFilteredStatus()
 
     // Insert new statuses at the top
     await datasource.insert(contentOf: newStatuses, at: 0)
@@ -687,9 +679,9 @@ extension TimelineViewModel {
       }
 
     guard shouldStream,
-      await !datasource.contains(statusId: event.status.id),
-      let topStatus = await datasource.get().first,
-      topStatus.createdAt.asDate < event.status.createdAt.asDate
+          await !datasource.contains(statusId: event.status.id),
+          let topStatus = await datasource.firstStatus,
+          topStatus.createdAt.asDate < event.status.createdAt.asDate
     else { return }
 
     pendingStatusesObserver.pendingStatuses.insert(event.status.id, at: 0)
