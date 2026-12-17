@@ -18,7 +18,7 @@ extension StatusEditor {
 
     var mode: Mode
 
-    typealias EditorClient = AutocompleteService.Client
+    typealias EditorClient = AnyObject & AutocompleteService.Client
       & MediaUploadService.Client
       & MediaDescriptionService.Client
       & PostingService.Client
@@ -230,6 +230,31 @@ extension StatusEditor {
       Task { await fetchCustomEmojis() }
 
       hasConfigured = true
+    }
+
+    var canSwitchPostingAccount: Bool {
+      // Existing status and attachment IDs belong to the original account or server.
+      guard !isPosting, postingToastID == nil, !isMediasLoading, mediaContainers.isEmpty else {
+        return false
+      }
+      switch mode {
+      case .new, .quoteLink:
+        return true
+      case .edit, .replyTo, .quote, .mention, .imageURL, .shareExtension:
+        return false
+      }
+    }
+
+    func switchPostingClient(to client: any EditorClient, followUpStores: [EditorStore]) {
+      let stores = [self] + followUpStores
+      guard mode.isInShareExtension || stores.allSatisfy(\.canSwitchPostingAccount) else { return }
+      for store in stores {
+        store.client = client
+        store.suggestedTask?.cancel()
+        store.resetAutoCompletion()
+        store.customEmojiContainer = []
+        Task { await store.fetchCustomEmojis() }
+      }
     }
 
     func makeFollowUpStore() -> EditorStore {
@@ -943,7 +968,9 @@ extension StatusEditor {
     func fetchCustomEmojis() async {
       guard let client else { return }
       do {
-        customEmojiContainer = try await customEmojiService.fetchContainers(client: client)
+        let containers = try await customEmojiService.fetchContainers(client: client)
+        guard self.client === client else { return }
+        customEmojiContainer = containers
       } catch {}
     }
   }

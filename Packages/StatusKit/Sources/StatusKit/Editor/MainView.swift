@@ -73,6 +73,11 @@ extension StatusEditor {
       @Bindable var focusedStore = focusedStore
 
       ScrollView {
+        if let client = mainStore.client as? MastodonClient, client != appAccounts.currentClient {
+          Text("Switch back to the original account to send this post.")
+            .foregroundStyle(.secondary)
+            .padding()
+        }
         editorStack
       }
       .scrollPosition(id: $scrollID, anchor: .top)
@@ -116,18 +121,15 @@ extension StatusEditor {
       .onChange(of: appAccounts.currentClient) { _, newValue in
         if mainStore.mode.isInShareExtension {
           currentAccount.setClient(client: newValue)
-          mainStore.client = newValue
-          for post in followUpStores {
-            post.client = newValue
-          }
         }
+        mainStore.switchPostingClient(to: newValue, followUpStores: followUpStores)
       }
       .onDrop(
         of: [.image, .video, .gif, .mpeg4Movie, .quickTimeMovie, .movie],
         delegate: focusedStore
       )
-      .onChange(of: currentAccount.account?.id) {
-        mainStore.currentAccount = currentAccount.account
+      .onChange(of: currentAccount.account(for: appAccounts.currentClient)?.id) {
+        mainStore.currentAccount = currentAccount.account(for: appAccounts.currentClient)
         for p in followUpStores {
           p.currentAccount = mainStore.currentAccount
         }
