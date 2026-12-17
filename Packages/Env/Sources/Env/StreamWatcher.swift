@@ -83,8 +83,9 @@ import Observation
   }
 
   private func receiveMessage() {
-    task?.receive(completionHandler: { [weak self] result in
-      guard let self else { return }
+    guard let socket = task else { return }
+    socket.receive(completionHandler: { [weak self, weak socket] result in
+      guard let self, let socket else { return }
       switch result {
       case let .success(message):
         switch message {
@@ -100,6 +101,7 @@ import Observation
               let decodedEvent = try await streamEventDecoder.decode(data: data)
               logger.info("Stream update: \(decodedEvent.rawEvent.event)")
               await MainActor.run {
+                guard self.task === socket else { return }
                 if let event = decodedEvent.event {
                   self.latestEvent = event
                 }
@@ -119,12 +121,17 @@ import Observation
         }
 
         Task { @MainActor in
+          guard self.task === socket else { return }
+          self.retryDelay = 10
           self.receiveMessage()
         }
 
       case .failure:
         Task { @MainActor in
+          // Cancelling a receive also reports a failure. Never restart a replaced socket.
+          guard self.task === socket else { return }
           try? await Task.sleep(for: .seconds(self.retryDelay))
+          guard self.task === socket else { return }
           self.retryDelay += 30
           self.stopWatching()
           self.connect()
