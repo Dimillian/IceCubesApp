@@ -23,7 +23,7 @@ public protocol StatusDataControlling {
 public final class StatusDataControllerProvider {
   public static let shared = StatusDataControllerProvider()
 
-  private var cache: NSMutableDictionary = [:]
+  private var cache: [CacheKey: StatusDataController] = [:]
 
   private struct CacheKey: Hashable {
     let statusId: String
@@ -34,7 +34,7 @@ public final class StatusDataControllerProvider {
     -> StatusDataController
   {
     let key = CacheKey(statusId: status.id, client: client)
-    if let controller = cache[key] as? StatusDataController {
+    if let controller = cache[key] {
       return controller
     }
     let controller = StatusDataController(status: status, client: client)
@@ -45,15 +45,16 @@ public final class StatusDataControllerProvider {
   public func updateDataControllers(for statuses: [Status], client: MastodonClient) {
     for status in statuses {
       let realStatus: AnyStatus = status.reblog ?? status
-      let controller = dataController(for: realStatus, client: client)
-      controller.updateFrom(status: realStatus)
+      // Rows create their controller on demand. Only refresh ones already in use.
+      let key = CacheKey(statusId: realStatus.id, client: client)
+      cache[key]?.updateFrom(status: realStatus)
     }
   }
 }
 
 @MainActor
 @Observable public final class StatusDataController: StatusDataControlling {
-  private let status: AnyStatus
+  private let statusID: String
   private let client: MastodonClient
 
   public var isReblogged: Bool
@@ -67,7 +68,7 @@ public final class StatusDataControllerProvider {
   public var quotesCount: Int
 
   init(status: AnyStatus, client: MastodonClient) {
-    self.status = status
+    statusID = status.id
     self.client = client
 
     isReblogged = status.reblogged == true
@@ -96,7 +97,7 @@ public final class StatusDataControllerProvider {
   public func toggleFavorite(remoteStatus: String?) async {
     guard client.isAuth else { return }
     isFavorited.toggle()
-    let id = remoteStatus ?? status.id
+    let id = remoteStatus ?? statusID
     let endpoint = isFavorited ? Statuses.favorite(id: id) : Statuses.unfavorite(id: id)
     withAnimation(.default) {
       favoritesCount += isFavorited ? 1 : -1
@@ -113,7 +114,7 @@ public final class StatusDataControllerProvider {
   public func toggleReblog(remoteStatus: String?) async {
     guard client.isAuth else { return }
     isReblogged.toggle()
-    let id = remoteStatus ?? status.id
+    let id = remoteStatus ?? statusID
     let endpoint = isReblogged ? Statuses.reblog(id: id) : Statuses.unreblog(id: id)
     withAnimation(.default) {
       reblogsCount += isReblogged ? 1 : -1
@@ -130,7 +131,7 @@ public final class StatusDataControllerProvider {
   public func toggleBookmark(remoteStatus: String?) async {
     guard client.isAuth else { return }
     isBookmarked.toggle()
-    let id = remoteStatus ?? status.id
+    let id = remoteStatus ?? statusID
     let endpoint = isBookmarked ? Statuses.bookmark(id: id) : Statuses.unbookmark(id: id)
     do {
       let status: Status = try await client.post(endpoint: endpoint)
