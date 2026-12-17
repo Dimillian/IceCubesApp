@@ -39,6 +39,9 @@ extension StatusEditor {
     }
 
     private let maxLengthOfUrl = 23
+    private static let hashtag = try? NSRegularExpression(pattern: "(#+[\\w0-9(_)]{0,})")
+    private static let mention = try? NSRegularExpression(pattern: "(@+[a-zA-Z0-9(_).-]{1,})")
+    private static let url = try? NSRegularExpression(pattern: "(?i)https?://(?:www\\.)?\\S+(?:/|\\b)")
 
     func initialTextChanges(
       for mode: Mode,
@@ -242,8 +245,9 @@ extension StatusEditor {
 
       let textValue = text.string
       let allRange = NSRange(location: 0, length: textValue.utf16.count)
-      let ranges = hashtagRanges(in: textValue, range: allRange)
-        + mentionRanges(in: textValue, range: allRange)
+      let hashtags = Self.hashtag?.matches(in: textValue, range: allRange).map(\.range) ?? []
+      let mentions = Self.mention?.matches(in: textValue, range: allRange).map(\.range) ?? []
+      let ranges = hashtags + mentions
 
       let tintColor = UIColor(theme?.tintColor ?? .brand)
       applyHighlightAttributes(to: text, ranges: ranges, tintColor: tintColor)
@@ -254,7 +258,7 @@ extension StatusEditor {
         selectedRange: selectedRange
       )
 
-      let urlRanges = urlRanges(in: textValue, range: allRange)
+      let urlRanges = Self.url?.matches(in: textValue, range: allRange).map(\.range) ?? []
       let urlLengthAdjustments = applyURLAttributes(
         to: text,
         ranges: urlRanges,
@@ -282,23 +286,6 @@ extension StatusEditor {
         ],
         range: range
       )
-    }
-
-    private func hashtagRanges(in text: String, range: NSRange) -> [NSRange] {
-      matchRanges(using: "(#+[\\w0-9(_)]{0,})", text: text, range: range)
-    }
-
-    private func mentionRanges(in text: String, range: NSRange) -> [NSRange] {
-      matchRanges(using: "(@+[a-zA-Z0-9(_).-]{1,})", text: text, range: range)
-    }
-
-    private func urlRanges(in text: String, range: NSRange) -> [NSRange] {
-      matchRanges(using: "(?i)https?://(?:www\\.)?\\S+(?:/|\\b)", text: text, range: range)
-    }
-
-    private func matchRanges(using pattern: String, text: String, range: NSRange) -> [NSRange] {
-      guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else { return [] }
-      return regex.matches(in: text, options: [], range: range).map(\.range)
     }
 
     private func applyHighlightAttributes(
