@@ -158,3 +158,19 @@ func testHTMLStringInit_trailingHashtags() throws {
   #expect("This is a test\n\nCheck out [this link](https://example.com) and [#swift](https://mastodon.social/tags/swift)" == htmlString4.asMarkdown)
   #expect(2 == htmlString4.links.count)
 }
+
+@Test
+func emptyHTMLStringMatchesCachedRepresentation() throws {
+  let decoder = JSONDecoder()
+  let empty = try decoder.decode(HTMLString.self, from: Data("\"\"".utf8))
+  #expect(empty == HTMLString(stringValue: ""))
+  let cached = try decoder.decode(HTMLString.self, from: JSONEncoder().encode(empty))
+  #expect(cached == empty)
+}
+
+@Test
+func escapeMarkdownAfterEmoji() throws {
+  let data = try JSONEncoder().encode("<p>😃😃 *test* _</p>")
+  let value = try JSONDecoder().decode(HTMLString.self, from: data)
+  #expect(value.asMarkdown == "😃😃 \\*test\\* \\_")
+}

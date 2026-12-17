@@ -63,8 +63,8 @@ public actor TimelineCache {
     guard items.contains(where: { $0.status != nil }) else { return }
     do {
       let engine = storageFor(client, filter)
-      try await engine.removeAllData()
       let payload = try encoder.encode(prepareItemsForCaching(items))
+      // Bodega's batch write replaces existing keys in one SQLite statement.
       try await engine.write([(CacheKey("items"), payload)])
     } catch {}
   }
@@ -72,8 +72,7 @@ public actor TimelineCache {
   func getItems(for client: String, filter: String) async -> [TimelineItem]? {
     let engine = storageFor(client, filter)
     do {
-      let storedData = await engine.readAllData()
-      guard let data = storedData.first else { return nil }
+      guard let data = await engine.read(key: CacheKey("items")) else { return nil }
       return try restoreItems(from: data)
     } catch {
       return nil
@@ -81,21 +80,21 @@ public actor TimelineCache {
   }
 
   func setLatestSeenStatuses(_ statuses: [Status], for client: MastodonClient, filter: String) {
-    let statuses = statuses.sorted(by: { $0.createdAt.asDate > $1.createdAt.asDate })
-    if filter == "Home" {
-      UserDefaults.standard.set(statuses.map { $0.id }, forKey: "timeline-last-seen-\(client.id)")
-    } else {
-      UserDefaults.standard.set(
-        statuses.map { $0.id }, forKey: "timeline-last-seen-\(client.id)-\(filter)")
-    }
+    // Both scroll restoration and the server marker use just the newest visible post.
+    let latest = statuses.max { $0.createdAt.asDate < $1.createdAt.asDate }?.id
+    let key = latestSeenKey(for: client, filter: filter)
+    guard UserDefaults.standard.stringArray(forKey: key)?.first != latest else { return }
+    // Preserve the array format used by existing installations.
+    UserDefaults.standard.set(latest.map { [$0] } ?? [], forKey: key)
   }
 
-  func getLatestSeenStatus(for client: MastodonClient, filter: String) -> [String]? {
-    if filter == "Home" {
-      UserDefaults.standard.array(forKey: "timeline-last-seen-\(client.id)") as? [String]
-    } else {
-      UserDefaults.standard.array(forKey: "timeline-last-seen-\(client.id)-\(filter)") as? [String]
-    }
+  func getLatestSeenStatus(for client: MastodonClient, filter: String) -> String? {
+    UserDefaults.standard.stringArray(forKey: latestSeenKey(for: client, filter: filter))?.first
+  }
+
+  private func latestSeenKey(for client: MastodonClient, filter: String) -> String {
+    let key = "timeline-last-seen-\(client.id)"
+    return filter == "Home" ? key : "\(key)-\(filter)"
   }
 }
 
