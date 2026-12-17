@@ -15,8 +15,17 @@ public struct HTMLString: Codable, Equatable, Hashable, @unchecked Sendable {
   public private(set) var hadTrailingTags = false
 
   public var asSafeMarkdownAttributedString: AttributedString = .init()
-  private var main_regex: NSRegularExpression?
-  private var underscore_regex: NSRegularExpression?
+
+  /// Escape literal Markdown punctuation before parsing text nodes.
+  private static let markdownRegex = try? NSRegularExpression(
+    pattern: "([\\*\\`\\~\\[\\\\])", options: .caseInsensitive
+  )
+
+  /// Preserve underscores inside custom emoji shortcodes.
+  private static let underscoreRegex = try? NSRegularExpression(
+    pattern: "(?!\\B:[^:]*)(_)(?![^:]*:\\B)", options: .caseInsensitive
+  )
+
   public init(from decoder: Decoder) {
     var alreadyDecoded = false
     do {
@@ -38,18 +47,7 @@ public struct HTMLString: Codable, Equatable, Hashable, @unchecked Sendable {
     }
 
     if !alreadyDecoded {
-      // https://daringfireball.net/projects/markdown/syntax
-      // Pre-escape \ ` _ * ~ and [ as these are the only
-      // characters the markdown parser uses when it renders
-      // to attributed text. Note that ~ for strikethrough is
-      // not documented in the syntax docs but is used by
-      // AttributedString.
-      main_regex = try? NSRegularExpression(
-        pattern: "([\\*\\`\\~\\[\\\\])", options: .caseInsensitive)
-      // don't escape underscores that are between colons, they are most likely custom emoji
-      underscore_regex = try? NSRegularExpression(
-        pattern: "(?!\\B:[^:]*)(_)(?![^:]*:\\B)", options: .caseInsensitive)
-
+      guard !htmlValue.isEmpty else { return }
       asMarkdown = ""
       do {
         let document: SwiftSoup.Document = try SwiftSoup.parse(htmlValue)
@@ -223,11 +221,11 @@ public struct HTMLString: Codable, Equatable, Hashable, @unchecked Sendable {
         if let className = try? node.attr("class"), className == "quote-inline" {
           return
         }
-        if asMarkdown.count > 0 && !skipParagraph {
+        if !asMarkdown.isEmpty, !skipParagraph {
           asMarkdown += "\n\n"
         }
       } else if node.nodeName() == "br" {
-        if asMarkdown.count > 0 {  // ignore first opening <br>
+        if !asMarkdown.isEmpty { // ignore first opening <br>
           asMarkdown += "\n"
         }
         if (indent ?? 0) > 0 {
@@ -281,13 +279,13 @@ public struct HTMLString: Codable, Equatable, Hashable, @unchecked Sendable {
         txt = (try? Entities.unescape(txt)) ?? txt
         let isLineStart = asMarkdown.isEmpty || asMarkdown.hasSuffix("\n")
 
-        if let underscore_regex, let main_regex {
+        if let mainRegex = Self.markdownRegex, let underscoreRegex = Self.underscoreRegex {
           //  This is the markdown escaper
-          txt = main_regex.stringByReplacingMatches(
-            in: txt, options: [], range: NSRange(location: 0, length: txt.count),
+          txt = mainRegex.stringByReplacingMatches(
+            in: txt, options: [], range: NSRange(location: 0, length: txt.utf16.count),
             withTemplate: "\\\\$1")
-          txt = underscore_regex.stringByReplacingMatches(
-            in: txt, options: [], range: NSRange(location: 0, length: txt.count),
+          txt = underscoreRegex.stringByReplacingMatches(
+            in: txt, options: [], range: NSRange(location: 0, length: txt.utf16.count),
             withTemplate: "\\\\$1")
         }
         if isLineStart,
