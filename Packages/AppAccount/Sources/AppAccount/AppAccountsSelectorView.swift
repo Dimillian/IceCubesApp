@@ -133,8 +133,10 @@ public struct AppAccountsSelectorView: View {
             viewModel in
             AppAccountView(viewModel: viewModel, isParentPresented: $isPresented)
           }
-          addAccountButton
-            .foregroundStyle(theme.labelColor)
+          if accountCreationEnabled {
+            addAccountButton
+              .foregroundStyle(theme.labelColor)
+          }
         }
         #if !os(visionOS)
           .listRowBackground(theme.secondaryBackgroundColor)

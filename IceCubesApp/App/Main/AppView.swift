@@ -145,6 +145,8 @@ struct AppView: View {
       }
     }
     .id(appAccountsManager.currentClient.id)
+    // Present new drafts outside the tab hierarchy, which is rebuilt on account changes.
+    .environment(\.statusEditorRouter, appRouterPath)
     .withSheetDestinations(
       sheetDestinations: $appRouterPath.presentedSheet,
       routerPath: appRouterPath

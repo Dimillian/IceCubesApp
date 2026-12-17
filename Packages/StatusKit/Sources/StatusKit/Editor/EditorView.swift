@@ -101,18 +101,32 @@ extension StatusEditor {
       }
     }
 
+    private var canChooseAccount: Bool {
+      guard isMain, case .new = store.mode, appAccounts.availableAccounts.count > 1 else {
+        return false
+      }
+      return store.canSwitchPostingAccount && followUpStores.allSatisfy(\.canSwitchPostingAccount)
+    }
+
     @ViewBuilder
     private var accountHeaderView: some View {
       if !store.mode.isEditing, let postingClient = store.client as? MastodonClient,
         let account = currentAccount.account(for: postingClient)
       {
         HStack {
-          if store.mode.isInShareExtension {
+          if store.mode.isInShareExtension || canChooseAccount {
             AppAccountsSelectorView(
               transition: transition,
               routerPath: RouterPath(),
               accountCreationEnabled: false,
               avatarConfig: .status)
+            .overlay(alignment: .bottomTrailing) {
+              Image(systemName: "chevron.down.circle.fill")
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(.white, theme.tintColor)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
           } else {
             AvatarView(account.avatar, config: AvatarView.FrameConfig.status)
               .environment(theme)

@@ -25,6 +25,7 @@ extension ToolbarContent {
 @MainActor
 public struct StatusEditorToolbarItem: ToolbarContent {
   @Environment(\.openWindow) private var openWindow
+  @Environment(\.statusEditorRouter) private var statusEditorRouter
   @Environment(RouterPath.self) private var routerPath
 
   let visibility: Models.Visibility
@@ -40,7 +41,7 @@ public struct StatusEditorToolbarItem: ToolbarContent {
           #if targetEnvironment(macCatalyst) || os(visionOS)
             openWindow(value: WindowDestinationEditor.newStatusEditor(visibility: visibility))
           #else
-            routerPath.presentedSheet = .newStatusEditor(visibility: visibility)
+            (statusEditorRouter ?? routerPath).presentedSheet = .newStatusEditor(visibility: visibility)
             HapticManager.shared.fireHaptic(.buttonPress)
           #endif
         }
