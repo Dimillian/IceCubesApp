@@ -9,6 +9,9 @@ import Observation
   public private(set) var instance: Instance?
 
   private var client: MastodonClient?
+  @ObservationIgnored private var cached: [
+    String: (instance: Instance, expires: ContinuousClock.Instant)
+  ] = [:]
 
   public static let shared = CurrentInstance()
 
@@ -64,10 +67,18 @@ import Observation
 
   public func setClient(client: MastodonClient) {
     self.client = client
+    if let saved = cached[client.server], saved.expires > .now {
+      instance = saved.instance
+    } else {
+      instance = nil
+    }
   }
 
   public func fetchCurrentInstance() async {
     guard let client else { return }
-    instance = try? await client.get(endpoint: Instances.instance, forceVersion: .v2)
+    let result: Instance? = try? await client.get(endpoint: Instances.instance, forceVersion: .v2)
+    guard self.client === client, !Task.isCancelled, let result else { return }
+    cached[client.server] = (result, .now + .seconds(300))
+    instance = result
   }
 }

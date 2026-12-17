@@ -73,9 +73,6 @@ struct TimelineTab: View {
         routerPath.presentedSheet = .addAccount
       }
     }
-    .task {
-      await currentAccount.fetchLists()
-    }
     .onChange(of: client.isAuth) {
       resetTimelineFilter()
     }

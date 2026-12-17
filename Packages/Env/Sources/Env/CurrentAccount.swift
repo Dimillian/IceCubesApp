@@ -6,7 +6,8 @@ import Observation
 
 @MainActor
 @Observable public class CurrentAccount {
-  private static var accountsCache: [String: Account] = [:]
+  private let profiles: AccountProfiles
+  @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
   public private(set) var account: Account?
   public private(set) var lists: [List] = []
@@ -28,12 +29,23 @@ import Observation
     tags.sorted { $0.name.lowercased() < $1.name.lowercased() }
   }
 
-  private init() {}
+  init(profiles: AccountProfiles = .shared) {
+    self.profiles = profiles
+  }
 
   public func setClient(client: MastodonClient) {
+    guard self.client !== client else { return }
+    refreshTask?.cancel()
     self.client = client
+    account = profiles.cachedProfile(for: client)
+    isLoadingAccount = client.isAuth && account == nil
+    lists = []
+    tags = []
+    followRequests = []
+    updatingFollowRequestAccountIds.removeAll()
     guard client.isAuth else { return }
-    Task(priority: .userInitiated) {
+    refreshTask = Task(priority: .userInitiated) {
+      guard !Task.isCancelled else { return }
       await fetchUserData()
     }
   }
@@ -49,7 +61,7 @@ import Observation
   }
 
   public func fetchConnections() async {
-    guard let client else { return }
+    guard let client, !Task.isCancelled else { return }
     do {
       let connections: [String] = try await client.get(endpoint: Instances.peers)
       client.addConnections(connections)
@@ -57,42 +69,32 @@ import Observation
   }
 
   public func fetchCurrentAccount() async {
-    guard let client, client.isAuth else {
-      account = nil
-      return
-    }
-    account = Self.accountsCache[client.id]
-    if account == nil {
-      isLoadingAccount = true
-    }
-    account = try? await client.get(endpoint: Accounts.verifyCredentials)
+    guard let client, client.isAuth, !Task.isCancelled else { return }
+    let profile = await profiles.profile(for: client)
+    guard self.client === client, !Task.isCancelled else { return }
+    account = profile
     isLoadingAccount = false
-    Self.accountsCache[client.id] = account
   }
 
   public func fetchLists() async {
-    guard let client, client.isAuth else { return }
-    do {
-      lists = try await client.get(endpoint: Lists.lists)
-    } catch {
-      lists = []
-    }
+    guard let client, client.isAuth, !Task.isCancelled else { return }
+    let result: [List]? = try? await client.get(endpoint: Lists.lists)
+    guard self.client === client, !Task.isCancelled else { return }
+    lists = result ?? []
   }
 
   public func fetchFollowedTags() async {
-    guard let client, client.isAuth else { return }
-    do {
-      tags = try await client.get(endpoint: Accounts.followedTags)
-    } catch {
-      tags = []
-    }
+    guard let client, client.isAuth, !Task.isCancelled else { return }
+    let result: [Tag]? = try? await client.get(endpoint: Accounts.followedTags)
+    guard self.client === client, !Task.isCancelled else { return }
+    tags = result ?? []
   }
 
   public func deleteList(_ list: Models.List) async {
     guard let client else { return }
     lists.removeAll(where: { $0.id == list.id })
     let response = try? await client.delete(endpoint: Lists.list(id: list.id))
-    if response?.statusCode != 200 {
+    if self.client === client, response?.statusCode != 200 {
       lists.append(list)
     }
   }
@@ -101,6 +103,7 @@ import Observation
     guard let client else { return nil }
     do {
       let tag: Tag = try await client.post(endpoint: Tags.follow(id: id))
+      guard self.client === client else { return nil }
       tags.append(tag)
       return tag
     } catch {
@@ -112,6 +115,7 @@ import Observation
     guard let client else { return nil }
     do {
       let tag: Tag = try await client.post(endpoint: Tags.unfollow(id: id))
+      guard self.client === client else { return nil }
       tags.removeAll { $0.id == tag.id }
       return tag
     } catch {
@@ -120,12 +124,10 @@ import Observation
   }
 
   public func fetchFollowerRequests() async {
-    guard let client else { return }
-    do {
-      followRequests = try await client.get(endpoint: FollowRequests.list)
-    } catch {
-      followRequests = []
-    }
+    guard let client, client.isAuth, !Task.isCancelled else { return }
+    let result: [Account]? = try? await client.get(endpoint: FollowRequests.list)
+    guard self.client === client, !Task.isCancelled else { return }
+    followRequests = result ?? []
   }
 
   public func acceptFollowerRequest(id: String) async {
@@ -133,9 +135,10 @@ import Observation
     do {
       updatingFollowRequestAccountIds.insert(id)
       defer {
-        updatingFollowRequestAccountIds.remove(id)
+        if self.client === client { updatingFollowRequestAccountIds.remove(id) }
       }
       _ = try await client.post(endpoint: FollowRequests.accept(id: id))
+      guard self.client === client else { return }
       await fetchFollowerRequests()
     } catch {}
   }
@@ -145,9 +148,10 @@ import Observation
     do {
       updatingFollowRequestAccountIds.insert(id)
       defer {
-        updatingFollowRequestAccountIds.remove(id)
+        if self.client === client { updatingFollowRequestAccountIds.remove(id) }
       }
       _ = try await client.post(endpoint: FollowRequests.reject(id: id))
+      guard self.client === client else { return }
       await fetchFollowerRequests()
     } catch {}
   }

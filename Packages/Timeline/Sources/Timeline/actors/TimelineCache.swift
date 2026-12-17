@@ -27,6 +27,7 @@ public actor TimelineCache {
 
   private let decoder = JSONDecoder()
   private let encoder = JSONEncoder()
+  private static let recent = RecentTimelines()
 
   public init() {}
 
@@ -50,6 +51,7 @@ public actor TimelineCache {
   public func clearCache(for client: String) async {
     let directory = FileManager.Directory.defaultStorageDirectory(appendingPath: client)
     try? FileManager.default.removeItem(at: directory.url)
+    await Self.recent.remove(client: client)
   }
 
   public func clearCache(for client: String, filter: String) async {
@@ -57,6 +59,7 @@ public actor TimelineCache {
     do {
       try await engine.removeAllData()
     } catch {}
+    await Self.recent.remove(client: client)
   }
 
   func set(items: [TimelineItem], client: String, filter: String) async {
@@ -64,8 +67,10 @@ public actor TimelineCache {
     do {
       let engine = storageFor(client, filter)
       try await engine.removeAllData()
-      let payload = try encoder.encode(prepareItemsForCaching(items))
+      let prepared = prepareItemsForCaching(items)
+      let payload = try encoder.encode(prepared)
       try await engine.write([(CacheKey("items"), payload)])
+      await Self.recent.store(restoreItems(prepared), client: client, filter: filter, data: payload)
     } catch {}
   }
 
@@ -74,7 +79,12 @@ public actor TimelineCache {
     do {
       let storedData = await engine.readAllData()
       guard let data = storedData.first else { return nil }
-      return try restoreItems(from: data)
+      if let items = await Self.recent.items(client: client, filter: filter, data: data) {
+        return items
+      }
+      let items = restoreItems(try decoder.decode([CachedTimelineItem].self, from: data))
+      await Self.recent.store(items, client: client, filter: filter, data: data)
+      return items
     } catch {
       return nil
     }
@@ -118,9 +128,8 @@ private extension TimelineCache {
     }
   }
 
-  private func restoreItems(from data: Data) throws -> [TimelineItem] {
-    let cachedItems = try decoder.decode([CachedTimelineItem].self, from: data)
-    return cachedItems.compactMap { item in
+  private func restoreItems(_ cachedItems: [CachedTimelineItem]) -> [TimelineItem] {
+    cachedItems.compactMap { item in
       switch item.kind {
       case .status:
         if let status = item.status {
@@ -157,5 +166,45 @@ private extension TimelineCache {
     }
 
     return collected
+  }
+}
+
+// Switching accounts recreates the timeline view and its TimelineCache. Keep the last
+// decoded timeline for two accounts, letting the system evict either under memory pressure.
+private actor RecentTimelines {
+  private final class Snapshot {
+    let filter: String
+    let data: Data
+    let items: [TimelineItem]
+
+    init(filter: String, data: Data, items: [TimelineItem]) {
+      self.filter = filter
+      self.data = data
+      self.items = items
+    }
+  }
+
+  private let snapshots = NSCache<NSString, Snapshot>()
+
+  init() {
+    snapshots.countLimit = 2
+    snapshots.totalCostLimit = 12 * 1024 * 1024
+  }
+
+  func items(client: String, filter: String, data: Data) -> [TimelineItem]? {
+    // Another cache instance can write or clear the same timeline while a read is in flight.
+    guard let snapshot = snapshots.object(forKey: client as NSString),
+      snapshot.filter == filter, snapshot.data == data
+    else { return nil }
+    return snapshot.items
+  }
+
+  func store(_ items: [TimelineItem], client: String, filter: String, data: Data) {
+    let snapshot = Snapshot(filter: filter, data: data, items: items)
+    snapshots.setObject(snapshot, forKey: client as NSString, cost: data.count)
+  }
+
+  func remove(client: String) {
+    snapshots.removeObject(forKey: client as NSString)
   }
 }

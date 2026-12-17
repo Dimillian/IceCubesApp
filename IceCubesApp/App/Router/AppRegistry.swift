@@ -47,7 +47,11 @@ extension View {
         currentAccount.setClient(client: client)
         currentInstance.setClient(client: client)
         userPreferences.setClient(client: client)
-        await currentInstance.fetchCurrentInstance()
+        if currentInstance.instance == nil {
+          watcher.stopWatching()
+          await currentInstance.fetchCurrentInstance()
+        }
+        guard !Task.isCancelled, appAccountsManager.currentClient === client else { return }
         watcher.setClient(
           client: client,
           instanceStreamingURL: currentInstance.instance?.urls?.streamingApi)
