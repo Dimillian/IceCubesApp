@@ -19,14 +19,6 @@ import Observation
     }
   }
 
-  var acct: String {
-    if let acct = appAccount.accountName {
-      acct
-    } else {
-      "@\(account?.acct ?? "...")@\(appAccount.server)"
-    }
-  }
-
   public init(
     appAccount: AppAccount, isCompact: Bool = false, isInSettings: Bool = true,
     showBadge: Bool = false

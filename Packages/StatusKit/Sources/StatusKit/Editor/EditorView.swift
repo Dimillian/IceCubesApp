@@ -24,8 +24,6 @@ extension StatusEditor {
     let assignedFocusState: EditorFocusState
     let isMain: Bool
 
-    @Namespace private var transition
-
     @Bindable var store: EditorStore
     @Binding var followUpStores: [EditorStore]
     @Binding var editingMediaContainer: MediaContainer?
@@ -107,7 +105,6 @@ extension StatusEditor {
         HStack {
           if store.mode.isInShareExtension {
             AppAccountsSelectorView(
-              transition: transition,
               routerPath: RouterPath(),
               accountCreationEnabled: false,
               avatarConfig: .status)

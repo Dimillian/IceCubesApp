@@ -11,8 +11,6 @@ struct ToolbarTab: ToolbarContent {
   @Environment(UserPreferences.self) private var userPreferences
 
   @Binding var routerPath: RouterPath
-  
-  @Namespace private var transition
 
   var body: some ToolbarContent {
     if !isSecondaryColumn {
@@ -61,13 +59,11 @@ struct ToolbarTab: ToolbarContent {
           .offset(x: -12)
       #endif
     }
-    .matchedTransitionSource(id: CurrentAccount.shared.account?.id ?? "", in: transition)
     .sharedBackgroundVisibility(.hidden)
   }
 
   private var accountSelector: some View {
     AppAccountsSelectorView(
-      transition: transition,
       routerPath: routerPath,
       avatarConfig: .embed)
       #if targetEnvironment(macCatalyst)

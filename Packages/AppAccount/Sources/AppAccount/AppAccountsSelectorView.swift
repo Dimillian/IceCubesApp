@@ -17,8 +17,6 @@ public struct AppAccountsSelectorView: View {
   private let accountCreationEnabled: Bool
   private let avatarConfig: AvatarView.FrameConfig
 
-  private let transition: Namespace.ID
-
   private var sortedAccounts: [AppAccount] {
     appAccounts.availableAccounts.sorted {
       ($0.accountName ?? $0.server) < ($1.accountName ?? $1.server)
@@ -39,12 +37,10 @@ public struct AppAccountsSelectorView: View {
   }
 
   public init(
-    transition: Namespace.ID,
     routerPath: RouterPath,
     accountCreationEnabled: Bool = true,
     avatarConfig: AvatarView.FrameConfig? = nil
   ) {
-    self.transition = transition
     self.routerPath = routerPath
     self.accountCreationEnabled = accountCreationEnabled
     self.avatarConfig = avatarConfig ?? .badge
@@ -74,27 +70,17 @@ public struct AppAccountsSelectorView: View {
         .tint(.primary)
       }
     }
-    .sheet(
-      isPresented: $isPresented,
-      content: {
-        if #available(iOS 26, *) {
-          accountsView
-            .presentationDetents([.height(preferredHeight), .large])
-            .navigationTransition(
-              .zoom(sourceID: CurrentAccount.shared.account?.id ?? "", in: transition)
-            )
-        } else {
-          accountsView.presentationDetents([.height(preferredHeight), .large])
-            .presentationBackground(.ultraThinMaterial)
-            .presentationCornerRadius(16)
-        }
+    .sheet(isPresented: $isPresented) {
+      if #available(iOS 26, *) {
+        accountsView
+      } else {
+        accountsView
+          .presentationBackground(.ultraThinMaterial)
+          .presentationCornerRadius(16)
       }
-    )
-    .accessibilityRepresentation {
-      Menu("accessibility.app-account.selector.accounts") {}
-        .accessibilityHint("accessibility.app-account.selector.accounts.hint")
-        .accessibilityRemoveTraits(.isButton)
     }
+    .accessibilityLabel("accessibility.app-account.selector.accounts")
+    .accessibilityHint("accessibility.app-account.selector.accounts.hint")
   }
 
   @ViewBuilder
@@ -117,7 +103,18 @@ public struct AppAccountsSelectorView: View {
   }
 
   private var accountsView: some View {
-    NavigationStack {
+    VStack(spacing: 0) {
+      HStack {
+        Text("settings.section.accounts")
+          .font(.headline)
+          .accessibilityAddTraits(.isHeader)
+        Spacer()
+        Button("action.done") { isPresented = false }
+          .bold()
+      }
+      .padding(.horizontal, 24)
+      .padding(.top, 20)
+
       List {
         Section {
           ForEach(sortedAccounts) { account in
@@ -148,28 +145,10 @@ public struct AppAccountsSelectorView: View {
       }
       .listStyle(.insetGrouped)
       .scrollContentBackground(.hidden)
-      .navigationTitle("settings.section.accounts")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .navigationBarTrailing) {
-          if #available(iOS 26.0, *) {
-            Button {
-              isPresented.toggle()
-            } label: {
-              Text("action.done").bold()
-            }
-            .buttonStyle(.glass)
-          } else {
-            Button {
-              isPresented.toggle()
-            } label: {
-              Text("action.done").bold()
-            }
-          }
-        }
-      }
       .environment(routerPath)
     }
+    .presentationDetents([.height(preferredHeight), .large])
+    .presentationDragIndicator(.visible)
   }
 
   private var addAccountButton: some View {
