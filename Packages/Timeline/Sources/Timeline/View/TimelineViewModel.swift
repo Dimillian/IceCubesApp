@@ -164,8 +164,9 @@ import SwiftUI
 extension TimelineViewModel {
   private func cache() async {
     if let client, isCacheEnabled {
+      let filter = timeline.id
       let items = await datasource.getItems()
-      await cache.set(items: items, client: client.id, filter: timeline.id)
+      await cache.set(items: items, client: client.id, filter: filter)
     }
   }
 
@@ -283,8 +284,8 @@ extension TimelineViewModel: GapLoadingFetcher {
         lastFetchedCount: statuses.count,
         pageLimit: Constants.initialPageLimit)
       if lastCount != statuses.count {
-        await cache()
         await updateStatusesStateWithAnimation()
+        await cache()
       }
 
       // If we got 40 or more statuses, there might be older ones - create a gap
@@ -392,7 +393,6 @@ extension TimelineViewModel: GapLoadingFetcher {
     if let lastVisible = visibleStatuses.last {
       await datasource.remove(after: lastVisible, safeOffset: 15)
     }
-    await cache()
     pendingStatusesObserver.pendingStatuses.insert(contentsOf: newStatuses.map(\.id), at: 0)
 
     let items = await datasource.getFilteredItems()
@@ -408,6 +408,7 @@ extension TimelineViewModel: GapLoadingFetcher {
         statusesState = .displayWithGaps(items: items, nextPageState: .hasNextPage)
       }
     }
+    await cache()
   }
 
   enum NextPageError: Error {
@@ -429,10 +430,10 @@ extension TimelineViewModel: GapLoadingFetcher {
     let lastCount = await autoFetchNextPagesIfFilteredEmpty(
       lastFetchedCount: newStatuses.count,
       pageLimit: Constants.nextPageLimit)
-    await cache()
     statusesState = await .displayWithGaps(
       items: datasource.getFilteredItems(),
       nextPageState: lastCount < Constants.nextPageLimit ? .none : .hasNextPage)
+    await cache()
   }
 
   func statusDidAppear(status: Status) {
@@ -520,8 +521,8 @@ extension TimelineViewModel: GapLoadingFetcher {
       await datasource.append(contentOf: statuses)
     }
 
-    await cache()
     await updateStatusesStateWithAnimation()
+    await cache()
   }
 
   private func updateStatusesState() async {
@@ -686,15 +687,15 @@ extension TimelineViewModel {
 
     pendingStatusesObserver.pendingStatuses.insert(event.status.id, at: 0)
     await datasource.insert(event.status, at: 0)
-    await cache()
     StatusDataControllerProvider.shared.updateDataControllers(for: [event.status], client: client)
     await updateStatusesStateWithAnimation()
+    await cache()
   }
 
   private func handleDeleteEvent(_ event: StreamEventDelete) async {
     if await datasource.remove(event.status) != nil {
-      await cache()
       await updateStatusesStateWithAnimation()
+      await cache()
     }
   }
 
@@ -705,7 +706,7 @@ extension TimelineViewModel {
 
     StatusDataControllerProvider.shared.updateDataControllers(for: [event.status], client: client)
     await datasource.replace(event.status, at: originalIndex)
-    await cache()
     await updateStatusesStateWithAnimation()
+    await cache()
   }
 }

@@ -63,8 +63,8 @@ public actor TimelineCache {
     guard items.contains(where: { $0.status != nil }) else { return }
     do {
       let engine = storageFor(client, filter)
-      try await engine.removeAllData()
       let payload = try encoder.encode(prepareItemsForCaching(items))
+      // Bodega's batch write replaces existing keys in one SQLite statement.
       try await engine.write([(CacheKey("items"), payload)])
     } catch {}
   }
@@ -72,8 +72,7 @@ public actor TimelineCache {
   func getItems(for client: String, filter: String) async -> [TimelineItem]? {
     let engine = storageFor(client, filter)
     do {
-      let storedData = await engine.readAllData()
-      guard let data = storedData.first else { return nil }
+      guard let data = await engine.read(key: CacheKey("items")) else { return nil }
       return try restoreItems(from: data)
     } catch {
       return nil
