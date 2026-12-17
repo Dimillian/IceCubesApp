@@ -27,10 +27,8 @@ public struct AppAccountView: View {
         fullView
       }
     }
-    .onAppear {
-      Task {
-        await viewModel.fetchAccount()
-      }
+    .task {
+      await viewModel.fetchAccount()
     }
   }
 
@@ -47,9 +45,8 @@ public struct AppAccountView: View {
 
   private var fullView: some View {
     Button {
-      if appAccounts.currentAccount.id == viewModel.appAccount.id,
-        let account = viewModel.account
-      {
+      if appAccounts.currentAccount.id == viewModel.appAccount.id {
+        guard let account = viewModel.account else { return }
         if viewModel.isInSettings {
           routerPath.navigate(
             to: .accountSettingsWithAccount(account: account, appAccount: viewModel.appAccount))
@@ -60,9 +57,10 @@ public struct AppAccountView: View {
           HapticManager.shared.fireHaptic(.buttonPress)
         }
       } else {
-        var transation = Transaction()
-        transation.disablesAnimations = true
-        withTransaction(transation) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+          isParentPresented = false
           appAccounts.currentAccount = viewModel.appAccount
           HapticManager.shared.fireHaptic(.notification(.success))
         }

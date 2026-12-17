@@ -32,17 +32,22 @@ public struct StatusesListView<Fetcher>: View where Fetcher: StatusesFetcher {
   public var body: some View {
     switch fetcher.statusesState {
     case .loading:
-      ForEach(Status.placeholders()) { status in
-        StatusRowView(
-          viewModel: .init(
-            status: status,
-            client: client,
-            routerPath: routerPath,
-            filterContext: filterContext),
-          context: .timeline
-        )
+      // A warm account switch may only show these rows for a single frame.
+      ForEach(0..<10) { _ in
+        HStack(alignment: .top, spacing: .statusColumnsSpacing) {
+          AvatarView()
+          VStack(alignment: .leading, spacing: .statusComponentSpacing) {
+            Text("placeholder.loading.short").font(.scaledHeadline)
+            Text("placeholder.loading.long")
+            Text("placeholder.loading.long")
+            Text("placeholder.loading.short").font(.scaledFootnote)
+          }
+        }
+        .padding(.vertical, 12)
         .redacted(reason: .placeholder)
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .listRowBackground(theme.primaryBackgroundColor)
       }
     case .error:
       ErrorView(

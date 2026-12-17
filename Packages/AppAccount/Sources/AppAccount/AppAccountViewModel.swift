@@ -1,15 +1,10 @@
-import Combine
-import DesignSystem
+import Env
 import Models
 import NetworkClient
 import Observation
-import SwiftUI
 
 @MainActor
 @Observable public class AppAccountViewModel {
-  private static var avatarsCache: [String: UIImage] = [:]
-  private static var accountsCache: [String: Account] = [:]
-
   var appAccount: AppAccount
   let client: MastodonClient
   let isCompact: Bool
@@ -41,15 +36,13 @@ import SwiftUI
     self.isInSettings = isInSettings
     self.showBadge = showBadge
     client = .init(server: appAccount.server, oauthToken: appAccount.oauthToken)
+    account = AccountProfiles.shared.cachedProfile(for: client)
   }
 
   func fetchAccount() async {
-    do {
-      account = Self.accountsCache[appAccount.id]
-
-      account = try await client.get(endpoint: Accounts.verifyCredentials)
-      Self.accountsCache[appAccount.id] = account
-    } catch {}
+    let profile = await AccountProfiles.shared.profile(for: client)
+    guard !Task.isCancelled else { return }
+    account = profile
   }
 
   private func refreshAcct(account: Account) {
