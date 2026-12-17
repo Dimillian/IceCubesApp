@@ -1,5 +1,6 @@
 import Foundation
 import Models
+import NetworkClient
 import Testing
 @testable import Timeline
 
@@ -17,4 +18,21 @@ func replacingCachedTimelineRestoresOnlyTheLatestSnapshot() async {
   let restored = await cache.getItems(for: client, filter: "Home")
   #expect(restored?.map(\.id) == [second.id, gap.id])
   await cache.clearCache(for: client)
+}
+
+@Test
+func scrollPositionReadsOldArraysAndStoresOnlyTheNewestVisibleID() async {
+  let cache = TimelineCache()
+  let client = MastodonClient(server: UUID().uuidString)
+  let key = "timeline-last-seen-\(client.id)"
+  UserDefaults.standard.set(["saved", "older"], forKey: key)
+  defer { UserDefaults.standard.removeObject(forKey: key) }
+  #expect(await cache.getLatestSeenStatus(for: client, filter: "Home") == "saved")
+
+  let first = Status.placeholder()
+  let latest = Status.placeholder()
+  await cache.setLatestSeenStatuses([latest, first], for: client, filter: "Home")
+  #expect(UserDefaults.standard.stringArray(forKey: key) == [latest.id])
+  await cache.setLatestSeenStatuses([], for: client, filter: "Home")
+  #expect(await cache.getLatestSeenStatus(for: client, filter: "Home") == nil)
 }

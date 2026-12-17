@@ -261,8 +261,7 @@ extension TimelineViewModel: GapLoadingFetcher {
     {
       await datasource.setItems(cachedItems)
       let items = await datasource.getFilteredItems()
-      if let latestSeenId = await cache.getLatestSeenStatus(for: client, filter: timeline.id)?.first
-      {
+      if let latestSeenId = await cache.getLatestSeenStatus(for: client, filter: timeline.id) {
         // Restore cache and scroll to latest seen status.
         scrollToId = latestSeenId
         statusesState = .displayWithGaps(items: items, nextPageState: .hasNextPage)
@@ -441,8 +440,8 @@ extension TimelineViewModel: GapLoadingFetcher {
     visibleStatuses.insert(status, at: 0)
 
     if let client, timeline.supportNewestPagination {
-      Task {
-        await cache.setLatestSeenStatuses(visibleStatuses, for: client, filter: timeline.id)
+      Task { [visibleStatuses, filter = timeline.id] in
+        await cache.setLatestSeenStatuses(visibleStatuses, for: client, filter: filter)
       }
     }
   }
@@ -599,8 +598,8 @@ extension TimelineViewModel {
 
   func saveMarker() {
     guard timeline == .home, let client else { return }
-    Task {
-      guard let id = await cache.getLatestSeenStatus(for: client, filter: timeline.id)?.first else {
+    Task { [filter = timeline.id] in
+      guard let id = await cache.getLatestSeenStatus(for: client, filter: filter) else {
         return
       }
       do {
