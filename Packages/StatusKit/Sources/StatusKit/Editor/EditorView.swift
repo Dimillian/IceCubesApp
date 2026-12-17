@@ -103,7 +103,9 @@ extension StatusEditor {
 
     @ViewBuilder
     private var accountHeaderView: some View {
-      if let account = currentAccount.account, !store.mode.isEditing {
+      if !store.mode.isEditing, let postingClient = store.client as? MastodonClient,
+        let account = currentAccount.account(for: postingClient)
+      {
         HStack {
           if store.mode.isInShareExtension {
             AppAccountsSelectorView(
@@ -123,7 +125,7 @@ extension StatusEditor {
             )
             .disabled(!isMain)
 
-            Text("@\(account.acct)@\(appAccounts.currentClient.server)")
+            Text("@\(account.acct)@\(postingClient.server)")
               .font(.scaledFootnote)
               .foregroundStyle(.secondary)
           }
@@ -277,9 +279,10 @@ extension StatusEditor {
     }
 
     private func setupStore() {
+      let client = appAccounts.currentClient
       store.configureIfNeeded(
         client: client,
-        currentAccount: currentAccount.account,
+        currentAccount: currentAccount.account(for: client),
         theme: theme,
         preferences: preferences,
         currentInstance: currentInstance

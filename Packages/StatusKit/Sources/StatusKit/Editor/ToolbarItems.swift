@@ -1,6 +1,8 @@
+import AppAccount
 import DesignSystem
 import Env
 import Models
+import NetworkClient
 import StoreKit
 import SwiftData
 import SwiftUI
@@ -18,6 +20,8 @@ extension StatusEditor {
 
     @Environment(\.modelContext) private var context
     @Environment(UserPreferences.self) private var preferences
+    @Environment(AppAccountsManager.self) private var appAccounts
+    @Environment(CurrentAccount.self) private var currentAccount
     @Environment(Theme.self) private var theme
     @Environment(RouterPath.self) private var routerPath
     @Environment(ToastCenter.self) private var toastCenter
@@ -29,7 +33,10 @@ extension StatusEditor {
     #endif
 
     var isSendingDisabled: Bool {
-      !mainStore.canPost || mainStore.isPosting
+      let client = appAccounts.currentClient
+      return !mainStore.canPost || mainStore.isPosting || !client.isAuth
+        || currentAccount.account(for: client) == nil
+        || (mainStore.client as? MastodonClient) != client
     }
 
     var body: some ToolbarContent {
@@ -120,6 +127,7 @@ extension StatusEditor {
           .foregroundStyle(.white)
           .bold()
       }
+      .disabled(isSendingDisabled)
       .buttonBorderShape(.circle)
       .keyboardShortcut(.return, modifiers: .command)
       .confirmationDialog(
@@ -130,6 +138,7 @@ extension StatusEditor {
     }
 
     private func startPosting() {
+      guard !isSendingDisabled else { return }
       let toastID = toastCenter.showProgress(
         title: String(localized: "toast.posting.title"),
         systemImage: "paperplane.fill",

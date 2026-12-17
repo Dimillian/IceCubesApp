@@ -31,6 +31,10 @@ import Observation
   private init() {}
 
   public func setClient(client: MastodonClient) {
+    if self.client != client {
+      account = nil
+      isLoadingAccount = false
+    }
     self.client = client
     guard client.isAuth else { return }
     Task(priority: .userInitiated) {
@@ -56,6 +60,10 @@ import Observation
     } catch {}
   }
 
+  public func account(for client: MastodonClient) -> Account? {
+    self.client == client ? account : nil
+  }
+
   public func fetchCurrentAccount() async {
     guard let client, client.isAuth else {
       account = nil
@@ -65,7 +73,9 @@ import Observation
     if account == nil {
       isLoadingAccount = true
     }
-    account = try? await client.get(endpoint: Accounts.verifyCredentials)
+    let fetched: Account? = try? await client.get(endpoint: Accounts.verifyCredentials)
+    guard self.client == client else { return }
+    account = fetched
     isLoadingAccount = false
     Self.accountsCache[client.id] = account
   }
