@@ -123,6 +123,64 @@ func testHTMLStringInit_quoteInlineRemoval() throws {
 }
 
 @Test
+func testHTMLStringInit_strikethrough() throws {
+  let decoder = JSONDecoder()
+
+  // GoToSocial renders Markdown ~~strikethrough~~ as <del>
+  let content =
+    "\"<p><strong>Fetter Text</strong> und <em>kursiver Text</em> sowie <del>durchgestrichen</del>.</p>\""
+  let htmlString = try decoder.decode(HTMLString.self, from: Data(content.utf8))
+  #expect(
+    "**Fetter Text** und _kursiver Text_ sowie ~~durchgestrichen~~." == htmlString.asMarkdown)
+  #expect(
+    htmlString.asSafeMarkdownAttributedString.runs.contains {
+      $0.inlinePresentationIntent?.contains(.strikethrough) == true
+    })
+}
+
+@Test
+func testHTMLStringInit_inlineCode() throws {
+  let decoder = JSONDecoder()
+
+  let content = "\"<p>Ein <code>Code-Snippet</code> inline.</p>\""
+  let htmlString = try decoder.decode(HTMLString.self, from: Data(content.utf8))
+  #expect("Ein `Code-Snippet` inline." == htmlString.asMarkdown)
+  #expect(
+    htmlString.asSafeMarkdownAttributedString.runs.contains {
+      $0.inlinePresentationIntent?.contains(.code) == true
+    })
+
+  // Markdown characters inside code must not be escaped
+  let markdownCharsContent = "\"<p>Ein <code>foo_bar *baz*</code> inline.</p>\""
+  let htmlString2 = try decoder.decode(HTMLString.self, from: Data(markdownCharsContent.utf8))
+  #expect("Ein `foo_bar *baz*` inline." == htmlString2.asMarkdown)
+
+  // Backticks inside code need a longer fence
+  let backtickContent = "\"<p>Ein <code>a`b</code> inline.</p>\""
+  let htmlString3 = try decoder.decode(HTMLString.self, from: Data(backtickContent.utf8))
+  #expect("Ein ``a`b`` inline." == htmlString3.asMarkdown)
+}
+
+@Test
+func testHTMLStringInit_codeBlock() throws {
+  let decoder = JSONDecoder()
+
+  // GoToSocial renders Markdown code fences as <pre><code>, with entities escaped
+  let content =
+    "\"<p>Und ein Code-Block:</p><pre><code>func hallo() {\\n    print(&#34;Hallo Mastodon!&#34;)\\n}\\n</code></pre>\""
+  let htmlString = try decoder.decode(HTMLString.self, from: Data(content.utf8))
+  #expect(
+    "Und ein Code-Block:\n\n`func hallo() {`\n`    print(\"Hallo Mastodon!\")`\n`}`"
+      == htmlString.asMarkdown)
+  #expect(htmlString.asRawText.contains("func hallo() {"))
+  #expect(htmlString.asRawText.contains("    print(\"Hallo Mastodon!\")"))
+  #expect(
+    htmlString.asSafeMarkdownAttributedString.runs.contains {
+      $0.inlinePresentationIntent?.contains(.code) == true
+    })
+}
+
+@Test
 func testHTMLStringInit_trailingHashtags() throws {
   let decoder = JSONDecoder()
   

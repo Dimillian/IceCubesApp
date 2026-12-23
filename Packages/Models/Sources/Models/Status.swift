@@ -52,6 +52,11 @@ public final class Status: AnyStatus, Codable, Identifiable, Equatable, Hashable
 
   public let id: String
   public let content: HTMLString
+  /// The original source text of the status, when the server provides it
+  /// (e.g. GoToSocial exposes the Markdown source in `text`).
+  public let text: String?
+  /// The format of `text` (e.g. `text/markdown`), when the server provides it.
+  public let contentType: String?
   public let account: Account
   public let createdAt: ServerDate
   public let editedAt: ServerDate?
@@ -98,10 +103,12 @@ public final class Status: AnyStatus, Codable, Identifiable, Equatable, Hashable
     application: Application?, inReplyToId: String?, inReplyToAccountId: String?,
     visibility: Visibility, poll: Poll?, spoilerText: HTMLString, filtered: [Filtered]?,
     sensitive: Bool, language: String?, tags: [Tag] = [], quote: Quote?, quotesCount: Int?,
-    quoteApproval: QuoteApproval?
+    quoteApproval: QuoteApproval?, text: String? = nil, contentType: String? = nil
   ) {
     self.id = id
     self.content = content
+    self.text = text
+    self.contentType = contentType
     self.account = account
     self.createdAt = createdAt
     self.editedAt = editedAt
@@ -212,7 +219,9 @@ public final class Status: AnyStatus, Codable, Identifiable, Equatable, Hashable
         tags: reblog.tags,
         quote: reblog.quote,
         quotesCount: reblog.quotesCount,
-        quoteApproval: reblog.quoteApproval)
+        quoteApproval: reblog.quoteApproval,
+        text: reblog.text,
+        contentType: reblog.contentType)
     }
     return nil
   }
@@ -239,6 +248,11 @@ public final class ReblogStatus: AnyStatus, Codable, Identifiable, Equatable, Ha
 
   public let id: String
   public let content: HTMLString
+  /// The original source text of the status, when the server provides it
+  /// (e.g. GoToSocial exposes the Markdown source in `text`).
+  public let text: String?
+  /// The format of `text` (e.g. `text/markdown`), when the server provides it.
+  public let contentType: String?
   public let account: Account
   public let createdAt: ServerDate
   public let editedAt: ServerDate?
@@ -279,10 +293,13 @@ public final class ReblogStatus: AnyStatus, Codable, Identifiable, Equatable, Ha
     bookmarked: Bool?, emojis: [Emoji], url: String?, application: Application? = nil,
     inReplyToId: String?, inReplyToAccountId: String?, visibility: Visibility, poll: Poll?,
     spoilerText: HTMLString, filtered: [Filtered]?, sensitive: Bool, language: String?,
-    tags: [Tag] = [], quote: Quote?, quotesCount: Int?, quoteApproval: QuoteApproval?
+    tags: [Tag] = [], quote: Quote?, quotesCount: Int?, quoteApproval: QuoteApproval?,
+    text: String? = nil, contentType: String? = nil
   ) {
     self.id = id
     self.content = content
+    self.text = text
+    self.contentType = contentType
     self.account = account
     self.createdAt = createdAt
     self.editedAt = editedAt
