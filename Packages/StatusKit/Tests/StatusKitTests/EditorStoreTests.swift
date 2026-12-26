@@ -112,6 +112,110 @@ final class EditorStoreTests: XCTestCase {
     XCTAssertNotNil(followUp.preferences)
     XCTAssertNotNil(followUp.currentInstance)
   }
+
+  func testEditModeUsesSourceTextWhenAvailable() throws {
+    let decoder = JSONDecoder()
+    let content = try decoder.decode(
+      HTMLString.self, from: Data("\"<p>Testing <strong>bold</strong></p>\"".utf8))
+    let status = Status(
+      id: "1",
+      content: content,
+      account: .placeholder(),
+      createdAt: ServerDate(),
+      editedAt: nil,
+      reblog: nil,
+      mediaAttachments: [],
+      mentions: [],
+      repliesCount: 0,
+      reblogsCount: 0,
+      favouritesCount: 0,
+      card: nil,
+      favourited: false,
+      reblogged: false,
+      pinned: false,
+      bookmarked: false,
+      emojis: [],
+      url: nil,
+      application: nil,
+      inReplyToId: nil,
+      inReplyToAccountId: nil,
+      visibility: .pub,
+      poll: nil,
+      spoilerText: .init(stringValue: ""),
+      filtered: [],
+      sensitive: false,
+      language: nil,
+      tags: [],
+      quote: nil,
+      quotesCount: nil,
+      quoteApproval: nil,
+      text: "Testing **bold**\n",
+      contentType: "text/markdown"
+    )
+    let store = StatusEditor.EditorStore(mode: .edit(status: status))
+
+    store.configureIfNeeded(
+      client: MockEditorClient(),
+      currentAccount: nil,
+      theme: Theme.shared,
+      preferences: UserPreferences.shared,
+      currentInstance: CurrentInstance.shared
+    )
+
+    // The Markdown source is the base for editing, not the flattened HTML text,
+    // and trailing whitespace is trimmed.
+    XCTAssertEqual(store.statusText.string, "Testing **bold**")
+  }
+
+  func testEditModeFallsBackToRawTextWithoutSource() throws {
+    let decoder = JSONDecoder()
+    let content = try decoder.decode(
+      HTMLString.self, from: Data("\"<p>Plain status</p>\"".utf8))
+    let status = Status(
+      id: "1",
+      content: content,
+      account: .placeholder(),
+      createdAt: ServerDate(),
+      editedAt: nil,
+      reblog: nil,
+      mediaAttachments: [],
+      mentions: [],
+      repliesCount: 0,
+      reblogsCount: 0,
+      favouritesCount: 0,
+      card: nil,
+      favourited: false,
+      reblogged: false,
+      pinned: false,
+      bookmarked: false,
+      emojis: [],
+      url: nil,
+      application: nil,
+      inReplyToId: nil,
+      inReplyToAccountId: nil,
+      visibility: .pub,
+      poll: nil,
+      spoilerText: .init(stringValue: ""),
+      filtered: [],
+      sensitive: false,
+      language: nil,
+      tags: [],
+      quote: nil,
+      quotesCount: nil,
+      quoteApproval: nil
+    )
+    let store = StatusEditor.EditorStore(mode: .edit(status: status))
+
+    store.configureIfNeeded(
+      client: MockEditorClient(),
+      currentAccount: nil,
+      theme: Theme.shared,
+      preferences: UserPreferences.shared,
+      currentInstance: CurrentInstance.shared
+    )
+
+    XCTAssertEqual(store.statusText.string, "Plain status")
+  }
 }
 
 @MainActor

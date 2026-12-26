@@ -385,6 +385,18 @@ extension StatusEditor {
     }
 
     private func editText(for status: Status) -> String {
+      // Prefer the original source text when the server provides it (e.g.
+      // GoToSocial exposes the Markdown source in `text`), so editing a
+      // formatted status starts from its source instead of flattened text.
+      if let sourceText = status.text {
+        var trimmed = sourceText
+        while let last = trimmed.last, last.isWhitespace {
+          trimmed.removeLast()
+        }
+        if !trimmed.isEmpty {
+          return trimmed
+        }
+      }
       var rawText = status.content.asRawText.escape()
       for mention in status.mentions {
         rawText = rawText.replacingOccurrences(of: "@\(mention.username)", with: "@\(mention.acct)")

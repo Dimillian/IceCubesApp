@@ -195,6 +195,36 @@ public struct HTMLString: Codable, Equatable, Hashable, @unchecked Sendable {
     }
   }
 
+  /// Collects the raw text content of a node and its descendants, preserving
+  /// line breaks and without markdown escaping. Used for `code`/`pre` content.
+  private func rawTextContent(of node: SwiftSoup.Node) -> String {
+    if node.nodeName() == "#text" {
+      let text = node.description
+      return (try? Entities.unescape(text)) ?? text
+    }
+    var result = ""
+    for child in (try? node.getChildNodes()) ?? [] {
+      result += rawTextContent(of: child)
+    }
+    return result
+  }
+
+  /// Returns a backtick fence longer than any backtick run in `text`, so the
+  /// text can be wrapped in an inline code span without breaking it.
+  private func backtickFence(for text: String) -> String {
+    var longestRun = 0
+    var currentRun = 0
+    for character in text {
+      if character == "`" {
+        currentRun += 1
+        longestRun = max(longestRun, currentRun)
+      } else {
+        currentRun = 0
+      }
+    }
+    return String(repeating: "`", count: longestRun + 1)
+  }
+
   private mutating func handleNode(
     node: SwiftSoup.Node,
     indent: Int? = 0,
@@ -318,6 +348,47 @@ public struct HTMLString: Codable, Equatable, Hashable, @unchecked Sendable {
           handleNode(node: nn, indent: indent, listCounters: &listCounters)
         }
         asMarkdown += "_"
+        return
+      } else if node.nodeName() == "del" || node.nodeName() == "s"
+        || node.nodeName() == "strike"
+      {
+        asMarkdown += "~~"
+        for nn in node.getChildNodes() {
+          handleNode(node: nn, indent: indent, listCounters: &listCounters)
+        }
+        asMarkdown += "~~"
+        return
+      } else if node.nodeName() == "code" {
+        // Inline code: use the raw text so markdown characters inside code
+        // are not escaped, and pick a fence longer than any backtick run.
+        let code = rawTextContent(of: node)
+        let fence = backtickFence(for: code)
+        asMarkdown += fence + code + fence
+        return
+      } else if node.nodeName() == "pre" {
+        // Code block: only inline markdown syntax is rendered, so emit each
+        // line as its own code span, preserving line breaks.
+        var lines =
+          rawTextContent(of: node)
+          .split(separator: "\n", omittingEmptySubsequences: false)
+          .map(String.init)
+        if lines.last?.isEmpty == true {
+          lines.removeLast()
+        }
+        if !lines.isEmpty {
+          if !asMarkdown.isEmpty {
+            asMarkdown += "\n\n"
+          }
+          for (index, line) in lines.enumerated() {
+            if !line.isEmpty {
+              let fence = backtickFence(for: line)
+              asMarkdown += fence + line + fence
+            }
+            if index < lines.count - 1 {
+              asMarkdown += "\n"
+            }
+          }
+        }
         return
       } else if node.nodeName() == "ul" || node.nodeName() == "ol" {
 
