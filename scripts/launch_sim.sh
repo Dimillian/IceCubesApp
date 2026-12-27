@@ -49,8 +49,8 @@ if [[ -z "${APP_PATH:-}" ]]; then
   exit 1
 fi
 
-# Derive the bundle identifier from build settings so this script works with custom prefixes.
-BUNDLE_ID="$(xcodebuild -project "${PROJECT}" -scheme "${SCHEME}" -destination "${DESTINATION}" -showBuildSettings 2>/dev/null | awk -F ' = ' '/PRODUCT_BUNDLE_IDENTIFIER/ {print $2; exit}')"
+# Read the resolved identifier without asking Xcode to load the project again.
+BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw -o - "${APP_PATH}/Info.plist")"
 
 if [[ -z "${BUNDLE_ID:-}" ]]; then
   echo "Could not determine PRODUCT_BUNDLE_IDENTIFIER" >&2
