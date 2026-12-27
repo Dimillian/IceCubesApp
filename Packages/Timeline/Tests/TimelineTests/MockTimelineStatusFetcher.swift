@@ -8,13 +8,19 @@ actor MockTimelineStatusFetcher: TimelineStatusFetching {
   private let nextPages: [[Status]]
   private var nextPageCalls: Int = 0
 
-  init(firstPage: [Status], nextPages: [[Status]]) {
+  private let loadFirstPage: (@Sendable (TimelineFilter) async -> [Status])?
+
+  init(
+    firstPage: [Status], nextPages: [[Status]],
+    loadFirstPage: (@Sendable (TimelineFilter) async -> [Status])? = nil
+  ) {
+    self.loadFirstPage = loadFirstPage
     self.firstPage = firstPage
     self.nextPages = nextPages
   }
 
   func fetchFirstPage(client: MastodonClient?, timeline: TimelineFilter) async throws -> [Status] {
-    firstPage
+    await loadFirstPage?(timeline) ?? firstPage
   }
 
   func fetchNewPages(

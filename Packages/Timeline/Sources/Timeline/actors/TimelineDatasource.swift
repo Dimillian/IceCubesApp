@@ -4,7 +4,15 @@ import Models
 
 actor TimelineDatasource {
   private var items: [TimelineItem] = []
-  private var filterContext: Filter.Context?
+  private let filterContext: Filter.Context?
+
+  init(filterContext: Filter.Context? = nil) {
+    self.filterContext = filterContext
+  }
+
+  var firstStatus: Status? {
+    items.lazy.compactMap(\.status).first
+  }
 
   var isEmpty: Bool {
     items.isEmpty
@@ -23,17 +31,9 @@ actor TimelineDatasource {
     items
   }
 
-  func getFiltered() async -> [Status] {
-    let contentFilter = await TimelineContentFilter.shared
-    let snapshot = await contentFilter.snapshot()
-    var filtered: [Status] = []
-    for item in items {
-      guard case .status(let status) = item else { continue }
-      if shouldShowStatus(status, filter: snapshot) {
-        filtered.append(status)
-      }
-    }
-    return filtered
+  func firstFilteredStatus() async -> Status? {
+    let snapshot = await TimelineContentFilter.shared.snapshot()
+    return items.lazy.compactMap(\.status).first { shouldShowStatus($0, filter: snapshot) }
   }
 
   func getFilteredItems() async -> [TimelineItem] {
@@ -70,10 +70,6 @@ actor TimelineDatasource {
 
   func reset() {
     items = []
-  }
-
-  func setFilterContext(_ context: Filter.Context?) {
-    filterContext = context
   }
 
   // MARK: - Status Finding Helpers
