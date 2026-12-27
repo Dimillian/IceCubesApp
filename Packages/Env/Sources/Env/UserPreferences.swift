@@ -41,6 +41,7 @@ import SwiftUI
     @AppStorage("sound_effect_enabled") public var soundEffectEnabled = true
 
     @AppStorage("show_alt_text_for_media") public var showAltTextForMedia = true
+    @AppStorage("show_alt_text_caption") public var showAltTextCaption = false
 
     @AppStorage("show_second_column_ipad") public var showiPadSecondaryColumn = true
 
@@ -278,6 +279,12 @@ import SwiftUI
   public var showAltTextForMedia: Bool {
     didSet {
       storage.showAltTextForMedia = showAltTextForMedia
+    }
+  }
+  
+  public var showAltTextCaption: Bool {
+    didSet {
+      storage.showAltTextCaption = showAltTextCaption
     }
   }
 
@@ -549,6 +556,7 @@ import SwiftUI
     hapticButtonPressEnabled = storage.hapticButtonPressEnabled
     soundEffectEnabled = storage.soundEffectEnabled
     showAltTextForMedia = storage.showAltTextForMedia
+    showAltTextCaption = storage.showAltTextCaption
     showiPadSecondaryColumn = storage.showiPadSecondaryColumn
     swipeActionsStatusTrailingRight = storage.swipeActionsStatusTrailingRight
     swipeActionsStatusTrailingLeft = storage.swipeActionsStatusTrailingLeft

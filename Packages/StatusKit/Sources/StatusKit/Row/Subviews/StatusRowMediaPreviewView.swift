@@ -422,6 +422,7 @@ private struct FeaturedImagePreView: View {
   @Environment(\.isSecondaryColumn) private var isSecondaryColumn: Bool
   @Environment(QuickLook.self) private var quickLook
   @Environment(Theme.self) private var theme
+  @Environment(UserPreferences.self) private var preferences
   @Environment(\.isModal) private var isModal: Bool
 
   private var originalWidth: CGFloat {
@@ -433,49 +434,59 @@ private struct FeaturedImagePreView: View {
   }
 
   var body: some View {
-    if let url = attachment.url, let namespace = quickLook.namespace {
-      _Layout(originalWidth: originalWidth, originalHeight: originalHeight, maxSize: maxSize) {
-        Group {
-          RoundedRectangle(cornerRadius: 10).fill(Color.gray)
-            .overlay {
-              switch attachment.supportedType {
-              case .image:
-                LazyResizableImage(url: attachment.url) { state in
-                  if let image = state.image {
-                    image
-                      .resizable()
-                      .scaledToFill()
-                  } else {
-                    RoundedRectangle(cornerRadius: 10).fill(Color.gray)
+    VStack(alignment: .leading, spacing: 6) {
+      if let url = attachment.url, let namespace = quickLook.namespace {
+        _Layout(originalWidth: originalWidth, originalHeight: originalHeight, maxSize: maxSize) {
+          Group {
+            RoundedRectangle(cornerRadius: 10).fill(Color.gray)
+              .overlay {
+                switch attachment.supportedType {
+                case .image:
+                  LazyResizableImage(url: attachment.url) { state in
+                    if let image = state.image {
+                      image
+                        .resizable()
+                        .scaledToFill()
+                    } else {
+                      RoundedRectangle(cornerRadius: 10).fill(Color.gray)
+                    }
                   }
+                case .gifv, .video, .audio:
+                  MediaUIAttachmentVideoView(viewModel: .init(url: url))
+                default:
+                  EmptyView()
                 }
-              case .gifv, .video, .audio:
-                MediaUIAttachmentVideoView(viewModel: .init(url: url))
-              default:
-                EmptyView()
               }
-            }
-            .overlay(
-              RoundedRectangle(cornerRadius: 10)
-                .stroke(.gray.opacity(0.35), lineWidth: 1)
-            )
-            #if os(visionOS)
-              .hoverEffect()
-            #endif
+              .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                  .stroke(.gray.opacity(0.35), lineWidth: 1)
+              )
+              #if os(visionOS)
+                .hoverEffect()
+              #endif
+          }
+          .matchedTransitionSource(id: attachment.id, in: namespace)
         }
-        .matchedTransitionSource(id: attachment.id, in: namespace)
-      }
-      .overlay {
-        BlurOverLay(sensitive: sensitive, font: .scaledFootnote)
-      }
-      .overlay {
-        AltTextButton(
-          text: attachment.description,
-          font: theme.statusDisplayStyle == .compact ? .footnote : .body
-        )
-      }
-      .clipped()
-      .cornerRadius(10)
+        .overlay {
+          BlurOverLay(sensitive: sensitive, font: .scaledFootnote)
+        }
+        .overlay {
+          AltTextButton(
+            text: attachment.description,
+            font: theme.statusDisplayStyle == .compact ? .footnote : .body
+          )
+        }
+        .clipped()
+        .cornerRadius(10)
+        
+        if preferences.showAltTextCaption, !sensitive,
+          let alt = attachment.description, !alt.isEmpty {
+            Text(alt)
+              .font(.caption)
+              .foregroundStyle(.secondary)
+              .lineLimit(2)
+          }
+          }
     }
   }
 

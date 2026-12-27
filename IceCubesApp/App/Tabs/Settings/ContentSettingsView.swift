@@ -25,6 +25,9 @@ struct ContentSettingsView: View {
         Toggle(isOn: $userPreferences.muteVideo) {
           Text("settings.other.mute-video")
         }
+        Toggle(isOn: $userPreferences.showAltTextCaption) {
+          Text("settings.content.media.show.alt-caption")
+        }
         Toggle(isOn: $userPreferences.showAltTextForMedia) {
           Text("settings.content.media.show.alt")
         }
