@@ -22,7 +22,6 @@ let package = Package(
     .package(name: "Env", path: "../Env"),
     .package(name: "StatusKit", path: "../StatusKit"),
     .package(name: "DesignSystem", path: "../DesignSystem"),
-    .package(url: "https://github.com/siteline/swiftui-introspect", exact: "26.0.2"),
     .package(url: "https://github.com/mergesort/Bodega", exact: "2.1.3"),
   ],
   targets: [
@@ -34,7 +33,6 @@ let package = Package(
         .product(name: "Env", package: "Env"),
         .product(name: "StatusKit", package: "StatusKit"),
         .product(name: "DesignSystem", package: "DesignSystem"),
-        .product(name: "SwiftUIIntrospect", package: "SwiftUI-Introspect"),
         .product(name: "Bodega", package: "Bodega"),
       ],
       swiftSettings: [

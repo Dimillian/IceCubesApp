@@ -23,7 +23,6 @@ let package = Package(
     .package(name: "Env", path: "../Env"),
     .package(name: "DesignSystem", path: "../DesignSystem"),
     .package(url: "https://github.com/Dean151/ButtonKit", from: "0.8.1"),
-    .package(url: "https://github.com/dkk/WrappingHStack", from: "2.2.11"),
   ],
   targets: [
     .target(
@@ -35,7 +34,6 @@ let package = Package(
         .product(name: "Env", package: "Env"),
         .product(name: "DesignSystem", package: "DesignSystem"),
         .product(name: "ButtonKit", package: "ButtonKit"),
-        .product(name: "WrappingHStack", package: "WrappingHStack"),
       ],
       swiftSettings: [
         .swiftLanguageMode(.v6),
