@@ -23,7 +23,7 @@ public struct Tag: Codable, Identifiable, Equatable, Hashable {
   }
 
   public var totalAccounts: Int {
-    return history.compactMap { Int($0.accounts) }.reduce(0, +)
+    return history.compactMap { Int($0.accounts) }.max() ?? 0
   }
 
   public init(from decoder: any Decoder) throws {
