@@ -51,7 +51,7 @@ public actor TimelineCache {
   public func clearCache(for client: String) async {
     let directory = FileManager.Directory.defaultStorageDirectory(appendingPath: client)
     try? FileManager.default.removeItem(at: directory.url)
-    await Self.recent.remove(client: client)
+    await Self.recent.removeAll()
   }
 
   public func clearCache(for client: String, filter: String) async {
@@ -59,14 +59,14 @@ public actor TimelineCache {
     do {
       try await engine.removeAllData()
     } catch {}
-    await Self.recent.remove(client: client)
+    await Self.recent.remove(client: client, filter: filter)
   }
 
   func set(items: [TimelineItem], client: String, filter: String) async {
     guard items.contains(where: { $0.status != nil }) else { return }
     do {
       let engine = storageFor(client, filter)
-      try await engine.removeAllData()
+      // Bodega replaces the items key atomically, keeping the previous page readable.
       let prepared = prepareItemsForCaching(items)
       let payload = try encoder.encode(prepared)
       try await engine.write([(CacheKey("items"), payload)])
@@ -77,8 +77,7 @@ public actor TimelineCache {
   func getItems(for client: String, filter: String) async -> [TimelineItem]? {
     let engine = storageFor(client, filter)
     do {
-      let storedData = await engine.readAllData()
-      guard let data = storedData.first else { return nil }
+      guard let data = await engine.read(key: CacheKey("items")), !Task.isCancelled else { return nil }
       if let items = await Self.recent.items(client: client, filter: filter, data: data) {
         return items
       }
@@ -169,42 +168,43 @@ private extension TimelineCache {
   }
 }
 
-// Switching accounts recreates the timeline view and its TimelineCache. Keep the last
-// decoded timeline for two accounts, letting the system evict either under memory pressure.
+// Views recreate TimelineCache. Share decoded feeds across views and filters under one budget.
 private actor RecentTimelines {
   private final class Snapshot {
-    let filter: String
     let data: Data
     let items: [TimelineItem]
 
-    init(filter: String, data: Data, items: [TimelineItem]) {
-      self.filter = filter
+    init(data: Data, items: [TimelineItem]) {
       self.data = data
       self.items = items
     }
   }
 
-  private let snapshots = NSCache<NSString, Snapshot>()
+  private let snapshots = NSCache<NSArray, Snapshot>()
 
   init() {
-    snapshots.countLimit = 2
+    snapshots.countLimit = 4
     snapshots.totalCostLimit = 12 * 1024 * 1024
   }
 
   func items(client: String, filter: String, data: Data) -> [TimelineItem]? {
     // Another cache instance can write or clear the same timeline while a read is in flight.
-    guard let snapshot = snapshots.object(forKey: client as NSString),
-      snapshot.filter == filter, snapshot.data == data
+    guard let snapshot = snapshots.object(forKey: [client, filter] as NSArray),
+      snapshot.data == data
     else { return nil }
     return snapshot.items
   }
 
   func store(_ items: [TimelineItem], client: String, filter: String, data: Data) {
-    let snapshot = Snapshot(filter: filter, data: data, items: items)
-    snapshots.setObject(snapshot, forKey: client as NSString, cost: data.count)
+    let snapshot = Snapshot(data: data, items: items)
+    snapshots.setObject(snapshot, forKey: [client, filter] as NSArray, cost: data.count)
   }
 
-  func remove(client: String) {
-    snapshots.removeObject(forKey: client as NSString)
+  func removeAll() {
+    snapshots.removeAllObjects()
+  }
+
+  func remove(client: String, filter: String) {
+    snapshots.removeObject(forKey: [client, filter] as NSArray)
   }
 }
