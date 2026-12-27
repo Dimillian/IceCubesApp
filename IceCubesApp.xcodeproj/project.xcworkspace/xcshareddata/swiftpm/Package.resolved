@@ -1,5 +1,5 @@
 {
-  "originHash" : "a385044d9d2ed200355221b2fa134ff82734976d25fc828f4bf68e8eb32555c0",
+  "originHash" : "d8426953a9e7cef3ed39c32d189f77b99d2f1e93c02e7fa79c39c1b2e3d8a3f8",
   "pins" : [
     {
       "identity" : "bodega",
@@ -44,15 +44,6 @@
       "state" : {
         "revision" : "5e1b02b6a9dac2a759a1d5dbc175c86bd192a608",
         "version" : "24.0.0"
-      }
-    },
-    {
-      "identity" : "lrucache",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/nicklockwood/LRUCache",
-      "state" : {
-        "revision" : "f0570e943ea4445d258113ba73f50cb2b7e564ac",
-        "version" : "1.3.0"
       }
     },
     {
@@ -128,15 +119,6 @@
       }
     },
     {
-      "identity" : "swiftui-introspect",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/siteline/swiftui-introspect",
-      "state" : {
-        "revision" : "dd0888ef99d2809863b04e46cad52d1dfd8fc840",
-        "version" : "26.0.2"
-      }
-    },
-    {
       "identity" : "wishkit-ios",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/wishkit/wishkit-ios.git",
@@ -152,15 +134,6 @@
       "state" : {
         "revision" : "cd184932bcdbdc8766137ef8ecac63c424be93a7",
         "version" : "1.5.0"
-      }
-    },
-    {
-      "identity" : "wrappinghstack",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/dkk/WrappingHStack",
-      "state" : {
-        "revision" : "425d9488ba55f58f0b34498c64c054c77fc2a44b",
-        "version" : "2.2.11"
       }
     }
   ],

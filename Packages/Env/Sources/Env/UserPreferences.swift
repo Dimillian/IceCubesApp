@@ -111,6 +111,7 @@ import SwiftUI
   private let storage = Storage()
 
   private var client: MastodonClient?
+  @ObservationIgnored private var preferencesTask: Task<Void, Never>?
 
   public var preferredBrowser: PreferredBrowser {
     didSet {
@@ -493,15 +494,21 @@ import SwiftUI
   public var serverPreferences: ServerPreferences?
 
   public func setClient(client: MastodonClient) {
+    guard self.client !== client else { return }
+    preferencesTask?.cancel()
     self.client = client
-    Task {
+    serverPreferences = nil
+    guard client.isAuth else { return }
+    preferencesTask = Task {
       await refreshServerPreferences()
     }
   }
 
   public func refreshServerPreferences() async {
-    guard let client, client.isAuth else { return }
-    serverPreferences = try? await client.get(endpoint: Accounts.preferences)
+    guard let client, client.isAuth, !Task.isCancelled else { return }
+    let result: ServerPreferences? = try? await client.get(endpoint: Accounts.preferences)
+    guard self.client === client, !Task.isCancelled else { return }
+    serverPreferences = result
   }
 
   public func markLanguageAsSelected(isoCode: String) {

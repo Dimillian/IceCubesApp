@@ -181,6 +181,7 @@ public struct TimelineView: View {
         }
       }
       viewModel.timeline = newValue
+      Telemetry.signal("timeline.filter.updated", parameters: ["timeline": newValue.rawValue])
     }
     .onChange(of: viewModel.timeline) { oldValue, newValue in
       guard oldValue != newValue, timeline != newValue else { return }

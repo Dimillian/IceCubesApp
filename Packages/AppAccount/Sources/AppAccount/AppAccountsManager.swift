@@ -12,6 +12,8 @@ import SwiftUI
 
   public var currentAccount: AppAccount {
     didSet {
+      guard currentAccount.server != oldValue.server || currentAccount.oauthToken != oldValue.oauthToken
+      else { return }
       Self.latestCurrentAccountKey = currentAccount.id
       currentClient = .init(
         server: currentAccount.server,
@@ -53,6 +55,7 @@ import SwiftUI
   }
 
   public func delete(account: AppAccount) {
+    AccountProfiles.shared.remove(.init(server: account.server, oauthToken: account.oauthToken))
     availableAccounts.removeAll(where: { $0.id == account.id })
     account.delete()
     if currentAccount.id == account.id {

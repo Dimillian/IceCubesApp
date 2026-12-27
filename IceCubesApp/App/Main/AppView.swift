@@ -144,7 +144,7 @@ struct AppView: View {
         }
       }
     }
-    .id(appAccountsManager.currentClient.id)
+    .id(appAccountsManager.currentClient.isAuth)
     .withSheetDestinations(
       sheetDestinations: $appRouterPath.presentedSheet,
       routerPath: appRouterPath
@@ -159,6 +159,8 @@ struct AppView: View {
       selectedTab: $selectedTab,
       pinnedFilters: $pinnedFilters
     )
+    // Reset navigation and account data without tearing down the tab bar and sidebar.
+    .id(appAccountsManager.currentClient.id)
     .overlay(alignment: .top) {
       ToastOverlayView()
     }

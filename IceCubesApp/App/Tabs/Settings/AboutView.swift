@@ -90,8 +90,6 @@ struct AboutView: View {
 
           • [KeychainSwift](https://github.com/evgenyneu/keychain-swift)
 
-          • [LRUCache](https://github.com/nicklockwood/LRUCache)
-
           • [Bodega](https://github.com/mergesort/Bodega)
 
           • [Nuke](https://github.com/kean/Nuke)
@@ -101,8 +99,6 @@ struct AboutView: View {
           • [Atkinson Hyperlegible](https://github.com/googlefonts/atkinson-hyperlegible)
 
           • [OpenDyslexic](http://opendyslexic.org)
-
-          • [SwiftUI-Introspect](https://github.com/siteline/SwiftUI-Introspect)
 
           • [RevenueCat](https://github.com/RevenueCat/purchases-ios)
 

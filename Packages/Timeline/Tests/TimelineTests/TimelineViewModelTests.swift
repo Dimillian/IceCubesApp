@@ -8,6 +8,31 @@ import XCTest
 @MainActor
 @Suite("Timeline View Model tests")
 struct Tests {
+  @Test
+  func lateFirstPageCannotReplaceSelectedTimeline() async {
+    let (requests, started) = AsyncStream<CheckedContinuation<[Status], Never>>.makeStream()
+    let local = makeStatus(id: "local", hidden: false)
+    let fetcher = MockTimelineStatusFetcher(firstPage: [], nextPages: []) { timeline in
+      if case .home = timeline {
+        return await withCheckedContinuation { continuation in
+          started.yield(continuation)
+        }
+      }
+      return [local]
+    }
+    let subject = TimelineViewModel(statusFetcher: fetcher)
+    subject.client = MastodonClient(server: "localhost")
+    subject.timeline = .home
+    let homeTask = subject.timelineTask
+    var iterator = requests.makeAsyncIterator()
+    let homeRequest = await iterator.next()
+    subject.timeline = .local
+    await subject.timelineTask?.value
+    homeRequest?.resume(returning: [makeStatus(id: "home", hidden: false)])
+    await homeTask?.value
+    #expect(await subject.datasource.get() == [local])
+  }
+
   func makeSubject() -> TimelineViewModel {
     let subject = TimelineViewModel()
     let client = MastodonClient(server: "localhost")
