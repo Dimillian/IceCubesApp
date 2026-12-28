@@ -11985,29 +11985,6 @@
         }
       }
     },
-    "account.detail.collections-n-accounts %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld account"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld accounts"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "account.detail.familiar-followers" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12123,6 +12100,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他跟隨者"
+          }
+        }
+      }
+    },
+    "account.detail.collections-n-accounts %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld account"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld accounts"
+                }
+              }
+            }
           }
         }
       }
@@ -17905,16 +17905,16 @@
         "be" : {
           "variations" : {
             "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld замацаваныя допісы"
-                }
-              },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Замацаваны допіс"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld замацаваныя допісы"
                 }
               },
               "other" : {
@@ -18133,16 +18133,16 @@
         "pl" : {
           "variations" : {
             "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld przypięte posty"
-                }
-              },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Przypięty post"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld przypięte posty"
                 }
               },
               "other" : {
@@ -18193,16 +18193,16 @@
         "uk" : {
           "variations" : {
             "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld закріплені дописи"
-                }
-              },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Закріплений допис"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld закріплені дописи"
                 }
               },
               "other" : {

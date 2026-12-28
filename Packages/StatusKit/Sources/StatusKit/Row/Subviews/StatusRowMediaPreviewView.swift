@@ -267,7 +267,6 @@ struct AltTextButton: View {
   @Environment(Theme.self) private var theme
 
   @State private var isDisplayingAlert = false
-  @State private var isDisplayingTranslation = false
 
   var body: some View {
     if !isInCaptureMode,
@@ -288,17 +287,35 @@ struct AltTextButton: View {
       .buttonStyle(.borderless)
       .padding(EdgeInsets(top: 5, leading: 7, bottom: 5, trailing: 7))
       .background(.thinMaterial)
-      #if canImport(_Translation_SwiftUI)
-        .addTranslateView(isPresented: $isDisplayingTranslation, text: text)
-      #endif
+      .modifier(AltTextAlert(text: text, isPresented: $isDisplayingAlert))
       #if os(visionOS)
         .clipShape(Capsule())
       #endif
       .cornerRadius(4)
       .padding(theme.statusDisplayStyle == .compact ? 0 : 10)
+      .frame(
+        maxWidth: .infinity,
+        maxHeight: .infinity,
+        alignment: .bottomTrailing
+      )
+    }
+  }
+}
+
+private struct AltTextAlert: ViewModifier {
+  let text: String
+  @Binding var isPresented: Bool
+
+  @State private var isDisplayingTranslation = false
+
+  func body(content: Content) -> some View {
+    content
+      #if canImport(_Translation_SwiftUI)
+        .addTranslateView(isPresented: $isDisplayingTranslation, text: text)
+      #endif
       .alert(
         "status.editor.media.image-description",
-        isPresented: $isDisplayingAlert
+        isPresented: $isPresented
       ) {
         Button("alert.button.ok", action: {})
         Button("status.action.copy-text", action: { UIPasteboard.general.string = text })
@@ -310,12 +327,6 @@ struct AltTextButton: View {
       } message: {
         Text(text)
       }
-      .frame(
-        maxWidth: .infinity,
-        maxHeight: .infinity,
-        alignment: .bottomTrailing
-      )
-    }
   }
 }
 
@@ -418,21 +429,31 @@ private struct FeaturedImagePreView: View {
   let attachment: MediaAttachment
   let maxSize: CGSize?
   let sensitive: Bool
-
+  
   @Environment(\.isSecondaryColumn) private var isSecondaryColumn: Bool
   @Environment(QuickLook.self) private var quickLook
   @Environment(Theme.self) private var theme
   @Environment(UserPreferences.self) private var preferences
   @Environment(\.isModal) private var isModal: Bool
-
+  @Environment(\.isMediaCompact) private var isCompact: Bool
+  
+  @State private var isDisplayingAlt = false
+  
   private var originalWidth: CGFloat {
     CGFloat(attachment.meta?.original?.width ?? 300)
   }
-
+  
   private var originalHeight: CGFloat {
     CGFloat(attachment.meta?.original?.height ?? 300)
   }
-
+  
+  private var caption: String? {
+    guard preferences.showAltTextCaption, !sensitive, !isCompact,
+          let alt = attachment.description, !alt.isEmpty
+            else { return nil }
+    return alt
+  }
+  
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       if let url = attachment.url, let namespace = quickLook.namespace {
@@ -461,9 +482,9 @@ private struct FeaturedImagePreView: View {
                 RoundedRectangle(cornerRadius: 10)
                   .stroke(.gray.opacity(0.35), lineWidth: 1)
               )
-              #if os(visionOS)
-                .hoverEffect()
-              #endif
+#if os(visionOS)
+              .hoverEffect()
+#endif
           }
           .matchedTransitionSource(id: attachment.id, in: namespace)
         }
@@ -471,25 +492,32 @@ private struct FeaturedImagePreView: View {
           BlurOverLay(sensitive: sensitive, font: .scaledFootnote)
         }
         .overlay {
-          AltTextButton(
-            text: attachment.description,
-            font: theme.statusDisplayStyle == .compact ? .footnote : .body
-          )
+          if caption == nil {
+            AltTextButton(
+              text: attachment.description,
+              font: theme.statusDisplayStyle == .compact ? .footnote : .body
+            )
+          }
         }
         .clipped()
         .cornerRadius(10)
         
-        if preferences.showAltTextCaption, !sensitive,
-          let alt = attachment.description, !alt.isEmpty {
-            Text(alt)
+        if let caption {
+          Button {
+            isDisplayingAlt = true
+          } label: {
+            Text(caption)
               .font(.caption)
               .foregroundStyle(.secondary)
               .lineLimit(2)
+              .multilineTextAlignment(.leading)
           }
-          }
+          .buttonStyle(.plain)
+          .modifier(AltTextAlert(text: caption, isPresented: $isDisplayingAlt))
+        }
+      }
     }
   }
-
   private struct _Layout: Layout {
     let originalWidth: CGFloat
     let originalHeight: CGFloat
