@@ -48985,6 +48985,23 @@
         }
       }
     },
+    "settings.content.media.show.alt-caption" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show ALT text as caption"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show ALT text as caption"
+          }
+        }
+      }
+    },
     "settings.content.navigation-title" : {
       "localizations" : {
         "be" : {
